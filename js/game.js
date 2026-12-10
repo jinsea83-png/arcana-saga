@@ -3628,28 +3628,40 @@ function saveSettings() {
   applySettings();
 }
 function renderSettings() {
+  const T = I18N.t;
   const rows = [
-    { k: "fx", name: "연출 효과", desc: "카드·모달 애니메이션과 일러스트 전환 연출", on: SETTINGS.fx },
-    { k: "vibe", name: "진동", desc: "길게 누르기·주요 동작에서 짧게 진동 (지원 기기)", on: SETTINGS.vibe },
+    { k: "fx", name: T("연출 효과"), desc: T("카드·모달 애니메이션과 일러스트 전환 연출"), on: SETTINGS.fx },
+    { k: "vibe", name: T("진동"), desc: T("길게 누르기·주요 동작에서 짧게 진동 (지원 기기)"), on: SETTINGS.vibe },
   ];
-  $("#set-list").innerHTML = `<button class="set-row acct" data-acct="1">
-      <span class="set-body"><b>계정 · ${ACCOUNT.username ? esc(ACCOUNT.username) : "게스트"}</b>
-      <em>${ACCOUNT.username ? "로그인됨 · 이 계정의 세이브로 플레이 중" : "회원가입·로그인하면 다른 기기에서도 이어서 플레이"}</em></span>
+  const langBox = `<div class="set-lang">
+      <div class="sl-hd"><b>${T("언어")}</b><em>${T("언어를 바꾸면 화면 전체가 바로 바뀝니다")}</em></div>
+      <div class="sl-row">${I18N.codes.map((c) =>
+        `<button class="sl-btn ${c === I18N.lang ? "on" : ""}" data-lang="${c}" data-i18n-skip="1" aria-pressed="${c === I18N.lang}">${I18N.label[c]}</button>`).join("")}</div>
+    </div>`;
+  $("#set-list").innerHTML = langBox + `<button class="set-row acct" data-acct="1">
+      <span class="set-body"><b>${T("계정")} · ${ACCOUNT.username ? esc(ACCOUNT.username) : T("게스트")}</b>
+      <em>${ACCOUNT.username ? T("로그인됨 · 이 계정의 세이브로 플레이 중") : T("회원가입·로그인하면 다른 기기에서도 이어서 플레이")}</em></span>
       <span class="sr-go">›</span></button>` + rows.map((r) => `<button class="set-row" data-set="${r.k}">
       <span class="set-body"><b>${r.name}</b><em>${r.desc}</em></span>
       <span class="switch ${r.on ? "on" : ""}"><i></i></span>
-    </button>`).join("") + `<button class="set-row" data-set-go="help">
-      <span class="set-body"><b>도움말 · 전투 규칙</b><em>한 붓 드래그 · 콤보 · 리더스킬 · 드롭 매치 충전 · 강화/진화 방법</em></span>
+    </button>`).join("") + `<button class="set-row" data-set-title="1">
+      <span class="set-body"><b>${T("타이틀 화면 다시 보기")}</b><em>${T("오프닝 타이틀 화면을 다시 열어 시작 화면부터 확인")}</em></span>
       <span class="sr-go">›</span></button>
     <button class="set-row" data-set-go="help">
-      <span class="set-body"><b>속성 상성표</b><em>불·물·나무·빛·어둠 상성 배율 전체 보기</em></span>
+      <span class="set-body"><b>${T("도움말 · 전투 규칙")}</b><em>${T("한 붓 드래그 · 콤보 · 리더스킬 · 드롭 매치 충전 · 강화/진화 방법")}</em></span>
+      <span class="sr-go">›</span></button>
+    <button class="set-row" data-set-go="help">
+      <span class="set-body"><b>${T("속성 상성표")}</b><em>${T("불·물·나무·빛·어둠 상성 배율 전체 보기")}</em></span>
       <span class="sr-go">›</span></button>`;
+  $$("#set-list [data-lang]").forEach((b) => b.addEventListener("click", () => I18N.setLang(b.dataset.lang)));
   $$("#set-list [data-set]").forEach((b) => b.addEventListener("click", () => {
     SETTINGS[b.dataset.set] = !SETTINGS[b.dataset.set];
     saveSettings();
     renderSettings();
-    toast(`${b.dataset.set === "fx" ? "연출 효과" : "진동"} ${SETTINGS[b.dataset.set] ? "켜짐" : "꺼짐"}`);
+    toast(`${b.dataset.set === "fx" ? T("연출 효과") : T("진동")} ${SETTINGS[b.dataset.set] ? T("켜짐") : T("꺼짐")}`);
   }));
+  const titleRow = $("#set-list [data-set-title]");
+  if (titleRow) titleRow.addEventListener("click", () => { showTitleScreen(); });
   $$("#set-list [data-set-go]").forEach((g) => g.addEventListener("click", () => go(g.dataset.setGo)));
   const accRow = $("#set-list [data-acct]");
   if (accRow) accRow.addEventListener("click", openAccountSheet);
@@ -3951,54 +3963,60 @@ function renderRank() {
 }
 
 function renderHelp() {
+  const T = I18N.t;
+  const P = (key, ...ins) => {
+    const v = {};
+    ins.forEach((x, i) => { v[i] = x; });
+    return `<p>${T(key, v)}</p>`;
+  };
   const affRow = (a) => {
     const row = M.aff[a] || {};
     const parts = [];
     ATTR_ORDER.slice(0, 5).forEach((d) => {
       const v = row[d] || 1;
       const cls = v >= 1.99 ? "aff-2" : v > 1.02 ? "aff-12" : v < 0.98 ? "aff-05" : "";
-      parts.push(`<span class="${cls}">${ATTR_KO[d]} ${v}x</span>`);
+      parts.push(`<span class="${cls}">${T(ATTR_KO[d])} ${v}x</span>`);
     });
-    return `<div class="aff-table"><b>${ATTR_KO[a]} →</b><div>${parts.join(" · ")}</div></div>`;
+    return `<div class="aff-table"><b>${T(ATTR_KO[a])} →</b><div>${parts.join(" · ")}</div></div>`;
   };
   $("#help-body").innerHTML = `
-    <div class="hp-card"><b>한 붓 드래그</b>
-      <p>오브를 누른 채 끌면 지나가는 오브와 자리가 바뀝니다. 첫 이동부터 <em>5.5초</em>(리더스킬로 연장 가능) 안에 손을 떼면 확정됩니다.</p>
-      <p>같은 속성 3개 이상을 가로·세로로 맞추면 그 속성 캐릭터가 공격합니다. 맞추지 못하면 드롭은 원래 자리로 돌아갑니다.</p></div>
-    <div class="hp-card"><b>연쇄 콤보</b>
-      <p>드롭이 지워진 빈 자리로 위 드롭이 내려오고 새 드롭이 떨어집니다. 그 아래에서 또 3개가 맞으면 <em>2 COMBO · 3 COMBO</em>로 이어지고, 더 맞출 것이 없을 때까지 계속 판정합니다.</p>
-      <p>콤보가 오를수록 공격력이 <em>1콤보당 +25%</em> 늘어납니다. (1콤보 ×1.00 · 3콤보 ×1.50 · 5콤보 ×2.00) 지금 콤보와 배수는 보드 위에 표시됩니다.</p></div>
-    <div class="hp-card"><b>전체공격</b>
-      <p>한 번에 같은 속성 드롭을 <em>5개 이상</em> 이어서 지우면 그 속성 공격이 <em>살아 있는 모든 적</em>에게 들어갑니다. 화면에 ALL ATTACK 표시가 뜨고, 각 적 위에 피해가 따로 표시됩니다.</p></div>
-    <div class="hp-card"><b>적 선택</b>
-      <p>일반 웨이브에는 적이 2~3체 나옵니다. 적 카드를 탭하면 <em>🎯 표식</em>이 붙은 적에게 단일 공격이 몰립니다. 쓰러지면 남은 적으로 타겟이 자동 이동합니다.</p>
-      <p>브레스·위압 같은 단일 대상 액티브 스킬도 지금 선택한 적에게 들어갑니다. 적이 모두 쓰러지면 다음 웨이브가 바로 시작됩니다.</p></div>
-    <div class="hp-card"><b>속성 상성 (사용자 지정 공식)</b>
+    <div class="hp-card"><b>${T("한 붓 드래그")}</b>
+      ${P("오브를 누른 채 끌면 지나가는 오브와 자리가 바뀝니다. 첫 이동부터 {0} 안에 손을 떼면 확정됩니다.", `<em>${T("5.5초")}</em>${T("(리더스킬로 연장 가능)")}`)}
+      ${P("같은 속성 3개 이상을 가로·세로로 맞추면 그 속성 캐릭터가 공격합니다. 맞추지 못하면 드롭은 원래 자리로 돌아갑니다.")}</div>
+    <div class="hp-card"><b>${T("연쇄 콤보")}</b>
+      ${P("드롭이 지워진 빈 자리로 위 드롭이 내려오고 새 드롭이 떨어집니다. 그 아래에서 또 3개가 맞으면 {0}로 이어지고, 더 맞출 것이 없을 때까지 계속 판정합니다.", `<em>2 COMBO · 3 COMBO</em>`)}
+      ${P("콤보가 오를수록 공격력이 {0} 늘어납니다. (1콤보 ×1.00 · 3콤보 ×1.50 · 5콤보 ×2.00) 지금 콤보와 배수는 보드 위에 표시됩니다.", `<em>${T("1콤보당 +25%")}</em>`)}</div>
+    <div class="hp-card"><b>${T("전체공격")}</b>
+      ${P("한 번에 같은 속성 드롭을 {0} 이어서 지우면 그 속성 공격이 {1}에게 들어갑니다. 화면에 ALL ATTACK 표시가 뜨고, 각 적 위에 피해가 따로 표시됩니다.", `<em>${T("5개 이상")}</em>`, `<em>${T("살아 있는 모든 적")}</em>`)}</div>
+    <div class="hp-card"><b>${T("적 선택")}</b>
+      ${P("일반 웨이브에는 적이 2~3체 나옵니다. 적 카드를 탭하면 {0}이 붙은 적에게 단일 공격이 몰립니다. 쓰러지면 남은 적으로 타겟이 자동 이동합니다.", `<em>${T("🎯 표식")}</em>`)}
+      ${P("브레스·위압 같은 단일 대상 액티브 스킬도 지금 선택한 적에게 들어갑니다. 적이 모두 쓰러지면 다음 웨이브가 바로 시작됩니다.")}</div>
+    <div class="hp-card"><b>${T("속성 상성 (사용자 지정 공식)")}</b>
       ${affRow("fire")}${affRow("water")}${affRow("wood")}${affRow("light")}${affRow("dark")}
-      <p style="margin-top:6px">불·물·나무는 삼각 상성 <span class="aff-2">2배</span> / <span class="aff-05">0.5배</span>, 빛·어둠은 서로 <span class="aff-2">2배</span>에 불·물·나무에 <span class="aff-12">1.2배</span>입니다. 데미지 팝업에 <em>WEAK 2x · 1.2x · RESIST 0.5x</em>로 표시됩니다.</p></div>
-    <div class="hp-card"><b>리더스킬</b>
-      <p>파티 <em>1번 슬롯(맨 앞)</em> 캐릭터의 리더스킬만 전투에 적용됩니다. HP·공격력 배수는 물론, "4콤보 이상", "3속성 이상 동시 공격" 같은 조건부 배수와 드롭 조작시간 연장까지 실제 계산에 반영됩니다.</p></div>
-    <div class="hp-card"><b>액티브 스킬 충전</b>
-      <p>턴이 지나도 자동으로 차지 않습니다. <em>퍼즐에서 해소한 드롭 수</em>만큼 같은 속성 캐릭터의 게이지가 찹니다. 예: 불 드롭 6개 해소 → 불 속성 캐릭터 게이지 +6.</p>
-      <p>하트 드롭은 <em>빛 속성</em> 캐릭터와 <em>서포트 역할</em> 캐릭터 게이지를 충전합니다.</p>
-      <p>게이지가 가득 차면 초상화를 탭해 발동하세요. 더블 변환 · 인핸스 · 피해 경감 방패 · 위압 · 브레스 · 대량 회복이 있습니다.</p></div>
-    <div class="hp-card"><b>스태미너 · 랭크</b>
-      <p>스테이지 입장에 스태미너를 씁니다. <em>3분마다 1</em> 자연 회복되고, 클리어 EXP로 랭크업하면 최대 스태미너·팀 코스트가 오르고 스태미너가 전부 회복됩니다.</p>
-      <p>마법석 1개로 스태미너 전체 회복, 1개로 몬스터 박스 +5칸 확장이 가능합니다.</p></div>
-    <div class="hp-card"><b>한계돌파 (+1~+4)</b>
-      <p>같은 캐릭터를 다시 얻으면 <em>한계돌파 +1</em>이 되고, 단계마다 HP·공격력·회복력이 <em>10%</em>씩 오릅니다(최대 +4).</p>
-      <p>+4까지 채운 뒤 또 중복을 얻으면 <em>마법석·골드로 환급</em>됩니다. (R 골드 400 · SR 골드 1,500 · SSR 마법석 2 + 골드 2,000 · UR 마법석 5 + 골드 5,000)</p>
-      <p>단계별 연출: +1 속성 오라 → +2 회전 마법진 → +3 상승 빛 입자 → +4 황금 테두리 광채.</p></div>
-    <div class="hp-card"><b>던전 진행 · 챌린지</b>
-      <p>노멀 던전 15개 × 5스테이지가 순서대로 이어집니다. 이전 던전의 마지막 층을 클리어해야 다음 던전이 열립니다.</p>
-      <p>모든 노멀 던전을 마치면 <em>챌린지 4종</em>(강림·극한·초지옥·무한)이 열립니다. 적 <em>DEF 3~4배</em>, 보스 <em>선제공격</em>, 공격할 때마다 <em>광폭화</em>, 매 턴 <em>자가 회복</em> 패턴이 있습니다.</p>
-      <p>챌린지는 첫 클리어 마법석과 최상위 소재·보스 캐릭터 드랍이 훨씬 많습니다.</p></div>
-    <div class="hp-card"><b>계정</b>
-      <p>기타 → 시스템 설정에서 <em>회원가입·로그인</em>을 하면 계정별로 세이브가 분리됩니다. 각자 아이디로 플레이하고 이어서 진행할 수 있습니다.</p>
-      <p>로그인하지 않으면 이 기기의 세이브로 그대로 이어집니다. 가입할 때 <em>「이 기기 세이브 이어받기」</em>를 고르면 지금 기록이 계정으로 옮겨집니다.</p></div>
-    <div class="hp-card"><b>강화 · 진화</b>
-      <p>파워업: 소재·캐릭터를 최대 5개 먹여 EXP를 얻습니다. 같은 속성 재료는 1.5배. 골드는 얻는 EXP의 절반.</p>
-      <p>진화: 룬·정령석·시드·플라워 같은 소재와 리틀 드래곤 캐릭터를 모아 상위 등급으로 진화합니다.</p></div>`;
+      ${P("불·물·나무는 삼각 상성 {0} / {1}, 빛·어둠은 서로 {2}에 불·물·나무에 {3}입니다. 데미지 팝업에 {4}로 표시됩니다.", `<span class="aff-2">${T("2배")}</span>`, `<span class="aff-05">${T("0.5배")}</span>`, `<span class="aff-2">${T("2배")}</span>`, `<span class="aff-12">${T("1.2배")}</span>`, `<em>WEAK 2x · 1.2x · RESIST 0.5x</em>`)}</div>
+    <div class="hp-card"><b>${T("리더스킬")}</b>
+      ${P("파티 {0} 캐릭터의 리더스킬만 전투에 적용됩니다. HP·공격력 배수는 물론, \"4콤보 이상\", \"3속성 이상 동시 공격\" 같은 조건부 배수와 드롭 조작시간 연장까지 실제 계산에 반영됩니다.", `<em>${T("1번 슬롯(맨 앞)")}</em>`)}</div>
+    <div class="hp-card"><b>${T("액티브 스킬 충전")}</b>
+      ${P("턴이 지나도 자동으로 차지 않습니다. {0}만큼 같은 속성 캐릭터의 게이지가 찹니다. 예: 불 드롭 6개 해소 → 불 속성 캐릭터 게이지 +6.", `<em>${T("퍼즐에서 해소한 드롭 수")}</em>`)}
+      ${P("하트 드롭은 {0} 캐릭터와 {1} 캐릭터 게이지를 충전합니다.", `<em>${T("빛 속성")}</em>`, `<em>${T("서포트 역할")}</em>`)}
+      ${P("게이지가 가득 차면 초상화를 탭해 발동하세요. 더블 변환 · 인핸스 · 피해 경감 방패 · 위압 · 브레스 · 대량 회복이 있습니다.")}</div>
+    <div class="hp-card"><b>${T("스태미너 · 랭크")}</b>
+      ${P("스테이지 입장에 스태미너를 씁니다. {0} 자연 회복되고, 클리어 EXP로 랭크업하면 최대 스태미너·팀 코스트가 오르고 스태미너가 전부 회복됩니다.", `<em>${T("3분마다 1")}</em>`)}
+      ${P("마법석 1개로 스태미너 전체 회복, 1개로 몬스터 박스 +5칸 확장이 가능합니다.")}</div>
+    <div class="hp-card"><b>${T("한계돌파 (+1~+4)")}</b>
+      ${P("같은 캐릭터를 다시 얻으면 {0}이 되고, 단계마다 HP·공격력·회복력이 {1}씩 오릅니다(최대 +4).", `<em>${T("한계돌파 +1")}</em>`, `<em>10%</em>`)}
+      ${P("+4까지 채운 뒤 또 중복을 얻으면 {0}됩니다. (R 골드 400 · SR 골드 1,500 · SSR 마법석 2 + 골드 2,000 · UR 마법석 5 + 골드 5,000)", `<em>${T("마법석·골드로 환급")}</em>`)}
+      ${P("단계별 연출: +1 속성 오라 → +2 회전 마법진 → +3 상승 빛 입자 → +4 황금 테두리 광채.")}</div>
+    <div class="hp-card"><b>${T("던전 진행 · 챌린지")}</b>
+      ${P("노멀 던전 15개 × 5스테이지가 순서대로 이어집니다. 이전 던전의 마지막 층을 클리어해야 다음 던전이 열립니다.")}
+      ${P("모든 노멀 던전을 마치면 {0}(강림·극한·초지옥·무한)이 열립니다. 적 {1}, 보스 {2}, 공격할 때마다 {3}, 매 턴 {4} 패턴이 있습니다.", `<em>${T("챌린지 4종")}</em>`, `<em>${T("DEF 3~4배")}</em>`, `<em>${T("선제공격")}</em>`, `<em>${T("광폭화")}</em>`, `<em>${T("자가 회복")}</em>`)}
+      ${P("챌린지는 첫 클리어 마법석과 최상위 소재·보스 캐릭터 드랍이 훨씬 많습니다.")}</div>
+    <div class="hp-card"><b>${T("계정")}</b>
+      ${P("기타 → 시스템 설정에서 {0}을 하면 계정별로 세이브가 분리됩니다. 각자 아이디로 플레이하고 이어서 진행할 수 있습니다.", `<em>${T("회원가입·로그인")}</em>`)}
+      ${P("로그인하지 않으면 이 기기의 세이브로 그대로 이어집니다. 가입할 때 {0}를 고르면 지금 기록이 계정으로 옮겨집니다.", `<em>${T("「이 기기 세이브 이어받기」")}</em>`)}</div>
+    <div class="hp-card"><b>${T("강화 · 진화")}</b>
+      ${P("파워업: 소재·캐릭터를 최대 5개 먹여 EXP를 얻습니다. 같은 속성 재료는 1.5배. 골드는 얻는 EXP의 절반.")}
+      ${P("진화: 룬·정령석·시드·플라워 같은 소재와 리틀 드래곤 캐릭터를 모아 상위 등급으로 진화합니다.")}</div>`;
 }
 
 /* ============================================================
@@ -4063,14 +4081,105 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
+/* ============================================================
+   오프닝 타이틀 화면
+   ============================================================ */
+const TITLE_EL = document.querySelector("#title-screen");
+let titleOpen = !!TITLE_EL;
+let titleBound = false;
+
+function buildTitleLangs() {
+  const box = $("#ts-langs");
+  if (!box || box.dataset.built) return;
+  box.dataset.built = "1";
+  box.innerHTML = I18N.codes.map((c) =>
+    `<button class="ts-lang" data-lang="${c}" data-i18n-skip="1" aria-pressed="${c === I18N.lang}">${I18N.label[c]}</button>`).join("");
+  $$("#ts-langs [data-lang]").forEach((b) => b.addEventListener("click", () => I18N.setLang(b.dataset.lang)));
+}
+function syncTitleLangs() {
+  $$("#ts-langs [data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === I18N.lang)));
+}
+function syncTitleAccount() {
+  const b = $("#ts-login");
+  if (!b) return;
+  b.textContent = ACCOUNT.username ? `계정 · ${ACCOUNT.username}` : I18N.t("계정 로그인");
+}
+function titleReady() {
+  const load = $("#ts-loading");
+  if (load) load.hidden = true;
+  const start = $("#ts-start");
+  if (start) start.hidden = false;
+  const row = $("#ts-row");
+  if (row) row.hidden = false;
+  syncTitleAccount();
+}
+function titleFail(e) {
+  const load = $("#ts-loading");
+  const txt = $("#ts-loading-txt");
+  if (load) load.classList.add("err");
+  if (txt) txt.textContent = `${I18N.t("성역에 연결하지 못했습니다")} · ${e && e.message ? e.message : ""}`;
+  const start = $("#ts-start");
+  if (start) start.hidden = true;
+  const row = $("#ts-row");
+  if (row) row.hidden = false;
+  const retry = $("#ts-retry");
+  if (retry) retry.hidden = false;
+}
+function showTitleScreen() {
+  if (!TITLE_EL) return;
+  titleOpen = true;
+  TITLE_EL.hidden = false;
+  void TITLE_EL.offsetWidth;
+  TITLE_EL.classList.remove("hide");
+  buildTitleLangs();
+  syncTitleLangs();
+  syncTitleAccount();
+  const start = $("#ts-start");
+  if (start) start.hidden = !ready;
+  const row = $("#ts-row");
+  if (row) row.hidden = false;
+  const load = $("#ts-loading");
+  if (load && ready) load.hidden = true;
+}
+function startFromTitle() {
+  if (!titleOpen || !ready) return;
+  titleOpen = false;
+  if (TITLE_EL) {
+    TITLE_EL.classList.add("hide");
+    setTimeout(() => {
+      if (!titleOpen) {
+        TITLE_EL.hidden = true;
+        TITLE_EL.classList.remove("hide");
+      }
+    }, 620);
+  }
+  setTimeout(() => maybeShowNoticePopup(), 520);
+}
+function bindTitle() {
+  if (titleBound || !TITLE_EL) return;
+  titleBound = true;
+  buildTitleLangs();
+  syncTitleAccount();
+  const start = $("#ts-start");
+  if (start) start.addEventListener("click", startFromTitle);
+  const login = $("#ts-login");
+  if (login) login.addEventListener("click", openAccountSheet);
+  const retry = $("#ts-retry");
+  if (retry) retry.addEventListener("click", () => location.reload());
+  const art = $("#ts-art");
+  if (art) art.addEventListener("click", () => { if (ready) startFromTitle(); });
+  I18N.onChange(() => {
+    syncTitleLangs();
+    syncTitleAccount();
+    if (ready) rerender();
+  });
+}
+
 async function boot() {
   buildDefs();
   loadSettings();
   paintIcons();
-  const splash = document.createElement("div");
-  splash.className = "splash";
-  splash.innerHTML = `<div class="splash-in"><div class="s1">아르카나 사가</div><div class="s2">성역의 수호자</div></div>`;
-  $("#app").appendChild(splash);
+  bindTitle();
   try {
     let master = window.initialData;
     if (!master || !master.dungeons) master = await api("load");
@@ -4089,13 +4198,10 @@ async function boot() {
     ready = true;
     showScreen("dungeon");
   } catch (e) {
-    splash.innerHTML = `<div class="splash-in"><div class="s1">연결 실패</div><div class="s2">${esc(e.message)}</div></div>`;
+    titleFail(e);
     return;
   }
-  await sleep(240);
-  splash.classList.add("hide");
-  setTimeout(() => splash.remove(), 420);
-  setTimeout(() => maybeShowNoticePopup(), 320);
+  titleReady();
 }
 
 /* 개발/검증용 훅 (화면에는 영향 없음) */

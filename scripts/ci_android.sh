@@ -56,6 +56,19 @@ if [ ! -d android ]; then
 fi
 npx cap sync android
 
+# ---------------------------------------------------------------- 3-1) 런처 아이콘
+# assets/app-icon.png → mipmap-* (ic_launcher / round / foreground + adaptive xml)
+echo "== 런처 아이콘 적용"
+python3 -m pip install --quiet --disable-pip-version-check pillow \
+  || pip3 install --quiet --disable-pip-version-check pillow || true
+if python3 "$ROOT/scripts/apply_android_icons.py" --res "$ROOT/mobile/android/app/src/main/res"; then
+  echo "-- 아이콘 리소스 확인"
+  ls -la "$ROOT/mobile/android/app/src/main/res/mipmap-xxxhdpi"
+  ls -la "$ROOT/mobile/android/app/src/main/res/mipmap-anydpi-v26"
+else
+  echo "!! 런처 아이콘 적용 실패"; exit 1
+fi
+
 # sdk.dir 를 명시해 두면 ANDROID_HOME 이 무시되는 상황에서도 안전하다.
 if [ ! -f android/local.properties ]; then
   printf 'sdk.dir=%s\n' "$ANDROID_HOME" > android/local.properties
