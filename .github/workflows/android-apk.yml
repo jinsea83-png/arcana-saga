@@ -1,0 +1,62 @@
+```yaml
+name: android-apk
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_base:
+        description: "독립 서버 API 주소 (예: https://arcana.example.com/api, 비우면 기본값)"
+        required: false
+        default: ""
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - "index.html"
+      - "js/**"
+      - "css/**"
+      - "assets/**"
+      - ".github/workflows/android-apk.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: www 생성 + 의존성 설치
+        working-directory: mobile
+        env:
+          API_BASE: ${{ github.event.inputs.api_base }}
+        run: |
+          python3 scripts/build_www.py --api "${API_BASE:-https://arcana-saga.onrender.com/api}"
+          npm install --no-audit --no-fund
+
+      - name: Android 프로젝트 생성/동기화
+        working-directory: mobile
+        run: |
+          [ -d android ] || npx cap add android
+          npx cap sync android
+
+      - name: 디버그 APK 빌드
+        working-directory: mobile/android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arcana-saga-apk
+          path: mobile/android/app/build/outputs/apk/debug/*.apk
+          retention-days: 30
+```
