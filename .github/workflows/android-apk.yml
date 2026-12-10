@@ -4,13 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       api_base:
-        description: "독립 서버 API 주소 (예: https://arcana.example.com/api, 비우면 기본값)"
+        description: "독립 서버 API 주소 (비우면 기본값 https://arcana-saga.onrender.com/api)"
         required: false
         default: ""
   push:
     branches: [main]
     paths:
       - "mobile/**"
+      - "scripts/**"
       - "index.html"
       - "js/**"
       - "css/**"
@@ -20,7 +21,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -33,25 +34,10 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - uses: android-actions/setup-android@v3
-
-      - name: www 생성 + 의존성 설치
-        working-directory: mobile
+      - name: APK 빌드
         env:
           API_BASE: ${{ github.event.inputs.api_base }}
-        run: |
-          python3 scripts/build_www.py --api "${API_BASE:-https://arcana-saga.onrender.com/api}"
-          npm install --no-audit --no-fund
-
-      - name: Android 프로젝트 생성/동기화
-        working-directory: mobile
-        run: |
-          [ -d android ] || npx cap add android
-          npx cap sync android
-
-      - name: 디버그 APK 빌드
-        working-directory: mobile/android
-        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+        run: bash scripts/ci_android.sh
 
       - uses: actions/upload-artifact@v4
         with:
