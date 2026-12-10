@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#080b14">
+<title>아르카나 사가 : 성역의 수호자</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23121108'/%3E%3Cpath d='M16 5l3 8 8 3-8 3-3 8-3-8-8-3 8-3z' fill='%23e9c777'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/theme-v5.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= 상단 스테이터스 바 ================= -->
+  <header class="hud">
+    <div class="hud-r1">
+      <div class="rank-chip"><span>RANK</span><b id="hud-rank">1</b></div>
+      <div class="expbar"><i id="hud-exp-fill"></i><em id="hud-exp-text">0 / 120</em></div>
+      <div class="cur gem"><i class="ico jewel"></i><b id="hud-gems">0</b></div>
+    </div>
+    <div class="hud-r2">
+      <button class="cur stam" id="cur-stam" aria-label="스태미너">
+        <i class="ico bolt"></i><b id="hud-stam">0/30</b><em id="hud-stam-timer">--:--</em>
+      </button>
+      <button class="plusbtn" id="btn-stam-plus" aria-label="스태미너 회복">+</button>
+      <div class="cur gold"><i class="ico coin"></i><b id="hud-gold">0</b></div>
+      <button class="help-q" id="btn-help" aria-label="도움말">?</button>
+    </div>
+  </header>
+
+  <main id="view">
+
+    <!-- ================= 1탭 · 던전 ================= -->
+    <section id="scr-dungeon" class="screen">
+      <div class="screen-head">
+        <div><h2>던전</h2><div class="head-sub" id="dungeon-sub">원정 컨셉을 고르세요</div></div>
+        <button class="mini-btn" data-go="party">팀 편성</button>
+      </div>
+      <div class="chip-row dungeon-cats" id="dungeon-cats"></div>
+      <div class="party-strip" id="dungeon-party"></div>
+      <div class="dungeon-list" id="dungeon-list"></div>
+      <p class="foot-note">컨셉마다 5개 하위 스테이지가 있습니다. 입장할 때 스테이너를 소모하고, 클리어하면 EXP·골드와 강화/진화 소재를 얻습니다.</p>
+    </section>
+
+    <!-- ================= 2뎁스 · 하위 스테이지 ================= -->
+    <section id="scr-stages" class="screen">
+      <div class="screen-head">
+        <button class="back" data-back aria-label="뒤로">‹</button>
+        <div class="head-grow"><h2 id="stages-title">화염 신전</h2><div class="head-sub" id="stages-sub"></div></div>
+        <div class="weak-chip" id="stages-weak"></div>
+      </div>
+      <div class="stage-list" id="stage-list"></div>
+    </section>
+
+    <!-- ================= 전투 ================= -->
+    <section id="scr-play" class="screen play">
+      <div class="play-top">
+        <button class="flee" id="btn-flee" aria-label="후퇴">‹</button>
+        <div class="boss-plate">
+          <div class="boss-line">
+            <span class="attr-badge" id="boss-attr">불</span>
+            <b id="boss-name">이그니스</b>
+            <span class="boss-title" id="boss-title">타오르는 폭룡</span>
+          </div>
+          <div class="hpbar boss"><i id="boss-hp-fill"></i><span id="boss-hp-text">0 / 0</span></div>
+        </div>
+        <div class="wave-box" id="wave-box"><span>WAVE</span><b id="wave-left">1/2</b></div>
+        <div class="turn-box" id="turn-box"><span>공격까지</span><b id="turn-left">4</b></div>
+      </div>
+      <button class="leader-chip" id="leader-chip"></button>
+
+      <div class="stage" id="stage">
+        <img id="stage-img" alt="던전 배경">
+        <div class="stage-shade"></div>
+        <div class="enemy-row" id="enemy-row"></div>
+        <div class="all-atk" id="all-attack"><b>ALL ATTACK</b><span>전체 공격!</span></div>
+        <div class="fx-layer" id="fx-layer"></div>
+        <div class="stage-cap" id="stage-cap"></div>
+        <div class="loot-box" id="loot-box" hidden>
+          <span class="lb-egg"><b>0</b></span>
+          <span class="lb-box"><b>0</b></span>
+        </div>
+        <div class="buff-strip" id="buff-strip"></div>
+      </div>
+
+      <div class="party-row" id="party-row"></div>
+
+      <div class="team-bar">
+        <span class="heart-ico">♥</span>
+        <div class="hpbar team"><i id="team-fill"></i></div>
+        <b id="team-text">0 / 0</b>
+      </div>
+
+      <div class="board-zone">
+        <div class="move-timer" id="move-timer"><i></i></div>
+        <div class="board" id="board"></div>
+        <div class="combo-meter" id="combo-meter"></div>
+        <div class="combo-pop" id="combo-pop"></div>
+        <div class="board-msg" id="board-msg"></div>
+      </div>
+    </section>
+
+    <!-- ================= 2탭 · 캐릭터 (2뎁스 허브) ================= -->
+    <section id="scr-char" class="screen">
+      <div class="screen-head">
+        <div><h2>캐릭터</h2><div class="head-sub" id="char-sub">보유 0 / 25</div></div>
+        <button class="mini-btn" id="btn-slot-expand">슬롯 확장</button>
+      </div>
+      <div class="char-team" id="char-team"></div>
+      <div class="leader-panel" id="char-leader"></div>
+      <div class="hub-grid">
+        <button class="hub" data-go="party">
+          <span class="hub-ico" data-i="team"></span>
+          <b>팀 편성</b><em>5인 파티 · 코스트 · 리더스킬</em>
+          <i class="dot" id="dot-hub-party"></i>
+        </button>
+        <button class="hub" data-go="power">
+          <span class="hub-ico" data-i="power"></span>
+          <b>파워업 합성</b><em>슬롯 탭으로 재료 선택 → 레벨업</em>
+          <i class="dot" id="dot-hub-power"></i>
+        </button>
+        <button class="hub" data-go="evo">
+          <span class="hub-ico" data-i="evo"></span>
+          <b>진화 합성</b><em>재료 자동 표시 · 획득처 안내</em>
+          <i class="dot" id="dot-hub-evo"></i>
+        </button>
+        <button class="hub" data-go="box">
+          <span class="hub-ico" data-i="box"></span>
+          <b>캐릭터 박스</b><em>보유 유닛 · 정렬/필터 · 잠금/매각</em>
+          <i class="dot" id="dot-hub-box"></i>
+        </button>
+        <button class="hub wide" data-go="dex">
+          <span class="hub-ico" data-i="book"></span>
+          <b>캐릭터 도감</b><em>전체 25종 일러스트 갤러리 · 풀스크린 감상</em>
+          <i class="dot" id="dot-hub-dex"></i>
+        </button>
+      </div>
+      <div class="char-summary" id="char-summary"></div>
+      <p class="foot-note">수호단 메뉴는 팀 편성 · 파워업 · 진화 · 박스 · 도감으로 나뉩니다. 필요한 메뉴를 열어 쓰세요.</p>
+    </section>
+
+    <!-- ================= 캐릭터 도감 (일러스트 갤러리) ================= -->
+    <section id="scr-dex" class="screen">
+      <div class="screen-head">
+        <button class="back" data-back>‹</button>
+        <div class="head-grow"><h2>캐릭터 도감</h2><div class="head-sub" id="dex-sub">수집 0 / 25</div></div>
+      </div>
+      <div class="chip-row" id="dex-cats"></div>
+      <div class="chip-row" id="dex-attrs"></div>
+      <div class="dex-grid" id="dex-grid"></div>
+      <p class="foot-note">보유 캐릭터를 탭하면 일러스트 감상 모드가 바로 열립니다. 미보유 캐릭터는 실루엣으로 표시되며, 탭하면 감상 모드에서 확인할 수 있습니다.</p>
+    </section>
+
+    <!-- ================= 팀 편성 ================= -->
+    <section id="scr-party" class="screen">
+      <div class="screen-head">
+        <button class="back" data-back>‹</button>
+        <div class="head-grow"><h2>팀 편성</h2><div class="head-sub" id="party-cost">코스트 0 / 100</div></div>
+      </div>
+      <div class="team-stats" id="team-stats"></div>
+      <div class="slot-row" id="slot-row"></div>
+      <div class="leader-panel" id="party-leader"></div>
+      <div class="picker-head"><span>보유 캐릭터</span><span class="hint" id="picker-hint">슬롯 선택 → 캐릭터 탭</span></div>
+      <div class="unit-grid" id="party-grid"></div>
+    </section>
+
+    <!-- ================= 캐릭터 일람 ================= -->
+    <section id="scr-box" class="screen">
+      <div class="screen-head">
+        <button class="back" data-back>‹</button>
+        <div class="head-grow"><h2>캐릭터 일람</h2><div class="head-sub" id="box-sub">0 / 25</div></div>
+        <button class="mini-btn" id="btn-box-expand">+5칸 💎1</button>
+      </div>
+      <div class="chip-row" id="box-attrs"></div>
+      <div class="chip-row" id="box-sorts"></div>
+      <div class="unit-grid box-grid" id="box-grid"></div>
+      <div class="mat-grid" id="mat-grid" hidden></div>
+      <p class="foot-note" id="box-note"></p>
+    </section>
+
+    <!-- ================= 파워업 강화 ================= -->
+    <section id="scr-power" class="screen">
+      <div class="screen-head">
+        <button class="back" data-back>‹</button>
+        <div class="head-grow"><h2>파워업 강화</h2><div class="head-sub" id="power-sub">박스에서 베이스 캐릭터 선택</div></div>
+        <button class="mini-btn" id="btn-power-clear" hidden>베이스 변경</button>
+      </div>
+      <div class="unit-grid box-grid" id="power-pick"></div>
+      <div class="power-base" id="power-base" hidden></div>
+      <div class="fodder-row" id="fodder-row" hidden></div>
+      <div class="power-preview" id="power-preview" hidden></div>
+      <div class="power-btns" id="power-btns" hidden>
+        <button class="btn primary" id="btn-power-go">강화하기</button>
+      </div>
+      <p class="foot-note" id="power-note">강화할 캐릭터를 탭하세요. 재료 슬롯을 탭하면 소재·캐릭터 박스에서 최대 5개까지 고릅니다.</p>
+    </section>
+
+    <!-- ================= 진화 합성 (캐릭터 박스 그리드) ================= -->
+    <section id="scr-evo" class="screen">
+      <div class="screen-head">
+        <button class="back" data-back>‹</button>
+        <div class="head-grow"><h2>진화 합성</h2><div class="head-sub" id="evo-sub">진화 재료를 모아 상위 등급으로</div></div>
+        <div class="evo-count" id="evo-count"></div>
+      </div>
+      <div class="evo-tools" id="evo-tools"></div>
+      <div class="unit-grid evo-grid" id="evo-grid"></div>
+      <p class="foot-note">썸네일을 탭하면 진화 팝업이 열립니다. 재료가 부족하거나 최종 진화 단계인 캐릭터도 탭해 확인할 수 있습니다.</p>
+    </section>
+
+    <!-- ================= 3탭 · 상점 (2뎁스) ================= -->
+    <section id="scr-shop" class="screen">
+      <div class="screen-head">
+        <div><h2>상점</h2><div class="head-sub" id="shop-sub">마법석 0</div></div>
+      </div>
+      <div class="shop-banner">
+        <img src="assets/unit-nyarsha-x.jpg" alt="">
+        <div class="shop-banner-shade"></div>
+        <div class="shop-banner-txt"><b>성역 상점</b><span>마법석 · 스태미너 · 진화 재료</span></div>
+      </div>
+      <div class="shop-wallet" id="shop-wallet"></div>
+      <div class="shop-quick" id="shop-quick"></div>
+      <div class="shop-list">
+        <button class="shop-row" data-go="shop-gems">
+          <span class="sr-ico" data-i="gem"></span>
+          <div class="sr-body"><b>마법석 구입</b><em>1개 1,200원 ~ 85개 69,000원 · 초회 보너스 · 결제 고지</em></div>
+          <span class="sr-go">›</span>
+        </button>
+        <button class="shop-row" data-go="shop-stam">
+          <span class="sr-ico" data-i="stamina"></span>
+          <div class="sr-body"><b>스태미너 회복</b><em>마법석 1개로 최대치까지 회복</em></div>
+          <span class="sr-go">›</span>
+        </button>
+        <button class="shop-row" data-go="shop-slots">
+          <span class="sr-ico" data-i="box"></span>
+          <div class="sr-body"><b>박스 확장</b><em>마법석 1개로 캐릭터 슬롯 +5칸</em></div>
+          <span class="sr-go">›</span>
+        </button>
+        <button class="shop-row" data-go="shop-mat">
+          <span class="sr-ico" data-i="rune"></span>
+          <div class="sr-body"><b>소재 교환소</b><em>몬스터 교환소 · 룬 · 정령석 · 강화 소재 · 골드</em></div>
+          <span class="sr-go">›</span>
+        </button>
+      </div>
+      <p class="foot-note">프로토타입에서는 결제가 모의로 처리되고 마법석이 바로 지급됩니다. 정식 출시 시 Google Play 인앱 결제 영수증 검증으로 교체됩니다.</p>
+    </section>
+
+    <!-- ================= 상점 · 마법석 구매 ================= -->
+    <section id="scr-shop-gems" class="screen">
+      <div class="screen-head">
+        <button class="back" data-back>‹</button>
+        <div class="head-grow"><h2>마법석 구매</h2><div class="head-sub">초회 구매 시 보너스 지급</div></div>
+      </div>
+      <div class="gem-list" id="gem-list"></div>
+      <div class="pay-notice" id="gem-notice"></div>
+      <p class="foot-note">결제 버튼을 누르면 확인 창이 뜨고, 승인하면 서버 DB에 마법석이 적립됩니다. (모의 결제)</p>
+    </section>
+
+    <!-- ================= 상점 · 스태미너 회복 ================= -->
+    <section id="scr-shop-stam" class="screen">
+      <div class="screen-head">
+        <button class="back" data-back>‹</button>
+        <div class="head-grow"><h2>스태미너 회복</h2><div class="head-sub" id="shop-stam-sub"></div></div>
+      </div>
+      <div class="stam-hero" id="shop-stam-hero"></div>
+      <div class="shop-items" id="shop-stam"></div>
+      <p class="foot-note">스태미너는 3분마다 1씩 자동 회복됩니다. 마법석 1개로 즉시 최대치까지 회복할 수 있습니다.</p>
+    </section>
+
+    <!-- ================= 상점 · 박스 확장 ================= -->
+    <section id="scr-shop-slots" class="screen">
+      <div class="screen-head">
+        <button class="back" data-back>‹</button>
+        <div class="head-grow"><h2>박스 확장</h2><div class="head-sub" id="shop-slots-sub"></div></div>
+      </div>
+      <div class="slot-hero" id="shop-slots-hero"></div>
+      <div class="shop-items" id="shop-slots"></div>
+      <p class="foot-note">박스가 가득 차면 소환·던전 입장이 막힙니다. 슬롯은 최대 300칸까지 확장됩니다.</p>
+    </section>
+
+    <!-- ================= 상점 · 소재 교환 ================= -->
+    <section id="scr-shop-mat" class="screen">
+      <div class="screen-head">
+        <button class="back" data-back>‹</button>
+        <div class="head-grow"><h2>진화 · 강화 소재</h2><div class="head-sub">속성을 고른 뒤 구매</div></div>
+      </div>
+      <div class="chip-row" id="shop-attrs"></div>
+      <div class="shop-items" id="shop-mat"></div>
+    </section>
+
+    <!-- ================= 4탭 · 소환 ================= -->
+    <section id="scr-gacha" class="screen">
+      <div class="screen-head">
+        <div><h2>소환</h2><div class="head-sub" id="gacha-gems">마법석 0</div></div>
+        <button class="mini-btn" data-go="mission">미션 보상</button>
+      </div>
+      <div class="chip-row gacha-banners" id="gacha-banners"></div>
+      <div class="gacha-banner" id="gacha-banner">
+        <img id="gacha-banner-img" src="assets/unit-selene-x.jpg" alt="허무의 마녀 셀레네">
+        <div class="banner-shade"></div>
+        <div class="banner-tag" id="gacha-banner-tag">성역 소환</div>
+        <div class="banner-copy"><b id="gacha-banner-pick">허무의 마녀 셀레네</b><span id="gacha-banner-sub">어둠 속성 · UR 진화 개방</span></div>
+      </div>
+      <div class="gacha-btns">
+        <button class="gbtn single" id="btn-pull1"><span>1회 소환</span><em>마법석 5</em></button>
+        <button class="gbtn ten" id="btn-pull10"><span>10회 소환</span><em>마법석 45 · SR 이상 1장 보장</em></button>
+        <button class="gbtn free" id="btn-pull-free"><span>오늘의 무료 소환</span><em>하루 1회</em></button>
+      </div>
+      <button class="rate-info" id="btn-rates">
+        <span class="ri-ico">%</span>
+        <span class="ri-body"><b>확률 정보 · 제공 비율</b><em>등급별 · 캐릭터별 출현 확률 (합계 100.00%)</em></span>
+        <span class="ri-go">›</span>
+      </button>
+      <div class="rates" id="rates"></div>
+    </section>
+
+    <!-- ================= 5탭 · 기타 ================= -->
+    <section id="scr-more" class="screen">
+      <div class="screen-head">
+        <div><h2>기타</h2><div class="head-sub" id="more-sub"></div></div>
+      </div>
+      <div class="more-list">
+        <button class="shop-row" data-go="dex">
+          <span class="sr-ico" data-i="book"></span>
+          <div class="sr-body"><b>캐릭터 도감</b><em>일러스트 갤러리 · 도감 번호순 · 속성 필터</em></div>
+          <span class="sr-go">›</span>
+        </button>
+        <button class="shop-row" data-go="mission">
+          <span class="sr-ico" data-i="scroll"></span>
+          <div class="sr-body"><b>미션 · 출석</b><em>일일·주간 미션과 7일 출석 보상</em></div>
+          <i class="dot" id="dot-more-mission"></i><span class="sr-go">›</span>
+        </button>
+        <button class="shop-row" data-go="rank">
+          <span class="sr-ico" data-i="crown"></span>
+          <div class="sr-body"><b>명예의 전당</b><em>던전별 최고 점수 랭킹</em></div>
+          <span class="sr-go">›</span>
+        </button>
+        <button class="shop-row" data-go="notice">
+          <span class="sr-ico" data-i="notice"></span>
+          <div class="sr-body"><b>공지사항</b><em>업데이트 · 이벤트 · 확률 안내</em></div>
+          <i class="dot" id="dot-more-notice"></i><span class="sr-go">›</span>
+        </button>
+        <button class="shop-row" data-go="help">
+          <span class="sr-ico" data-i="help"></span>
+          <div class="sr-body"><b>도움말</b><em>속성 상성 · 리더스킬 · 스킬 충전 규칙</em></div>
+          <span class="sr-go">›</span>
+        </button>
+        <button class="shop-row" data-go="settings">
+          <span class="sr-ico" data-i="gear"></span>
+          <div class="sr-body"><b>시스템 설정</b><em>연출 · 진동 · 속성 상성표 · 버전 정보</em></div>
+          <span class="sr-go">›</span>
+        </button>
+      </div>
+      <div class="more-account" id="more-account"></div>
+    </section>
+
+    <!-- ================= 미션 · 출석 ================= -->
+    <section id="scr-mission" class="screen">
+      <div class="screen-head">
+        <button class="back" data-back>‹</button>
+        <div class="head-grow"><h2>미션 · 출석</h2><div class="head-sub" id="mission-sub">일일 미션</div></div>
+      </div>
+      <div class="checkin-card">
+        <div class="checkin-head"><b>7일 출석</b><button class="claim-btn" id="btn-checkin">출석하기</button></div>
+        <div class="checkin-row" id="checkin-row"></div>
+      </div>
+      <div class="mission-group" id="daily-list"></div>
+      <div class="mission-group" id="weekly-list"></div>
+    </section>
+
+    <!-- ================= 랭킹 ================= -->
+    <section id="scr-rank" class="screen">
+      <div class="screen-head">
+        <button class="back" data-back>‹</button>
+        <div class="head-grow"><h2>명예의 전당</h2><div class="head-sub" id="rank-sub">던전별 최고 점수</div></div>
+      </div>
+      <div class="chip-row" id="rank-dungeons"></div>
+      <div class="rank-list" id="rank-list"></div>
+    </section>
+
+    <!-- ================= 시스템 설정 ================= -->
+    <section id="scr-settings" class="screen">
+      <div class="screen-head">
+        <button class="back" data-back>‹</button>
+        <div class="head-grow"><h2>시스템 설정</h2><div class="head-sub">연출 · 진동 · 상성표</div></div>
+      </div>
+      <div class="set-list" id="set-list"></div>
+      <div class="aff-wrap" id="aff-table"></div>
+      <p class="foot-note" id="set-version"></p>
+    </section>
+
+    <!-- ================= 공지사항 ================= -->
+    <section id="scr-notice" class="screen">
+      <div class="screen-head">
+        <button class="back" data-back>‹</button>
+        <div class="head-grow"><h2>공지사항</h2><div class="head-sub" id="notice-sub">업데이트 · 이벤트 · 확률 안내</div></div>
+      </div>
+      <div class="notice-list" id="notice-list"></div>
+      <p class="foot-note">확률형 아이템(소환)의 제공 확률은 소환 화면의 「확률 정보」와 확률 안내 공지에서 상시 확인할 수 있습니다.</p>
+    </section>
+
+    <!-- ================= 도움말 ================= -->
+    <section id="scr-help" class="screen">
+      <div class="screen-head">
+        <button class="back" data-back>‹</button>
+        <div class="head-grow"><h2>도움말</h2><div class="head-sub">퍼즐 · 상성 · 리더스킬</div></div>
+      </div>
+      <div class="help" id="help-body"></div>
+    </section>
+
+  </main>
+
+  <!-- ================= 하단 5탭 ================= -->
+  <nav class="tabbar" id="tabbar">
+    <button class="tab active" data-tab="dungeon"><span class="tab-ico" data-i="sword"></span><span>던전</span></button>
+    <button class="tab" data-tab="char"><span class="tab-ico" data-i="team"></span><span>캐릭터</span><i class="dot" id="dot-tab-char"></i></button>
+    <button class="tab" data-tab="shop"><span class="tab-ico" data-i="bag"></span><span>상점</span></button>
+    <button class="tab" data-tab="gacha"><span class="tab-ico" data-i="gem"></span><span>소환</span><i class="dot" id="dot-tab-gacha"></i></button>
+    <button class="tab" data-tab="more"><span class="tab-ico" data-i="menu"></span><span>기타</span><i class="dot" id="dot-tab-more"></i></button>
+  </nav>
+
+  <div class="modal-root" id="modal-root"></div>
+  <div class="art-viewer-root" id="viewer-root"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="orb-defs"></defs></svg>
+
+<script src="js/game.js" defer></script>
+</body>
+</html>

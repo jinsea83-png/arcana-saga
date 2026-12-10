@@ -1,0 +1,12 @@
+{
+  "appId": "com.jinsea83.arcanasaga",
+  "appName": "아르카나 사가",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#3e3b37"
+  }
+}

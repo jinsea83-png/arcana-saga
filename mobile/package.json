@@ -1,0 +1,21 @@
+{
+  "name": "arcana-saga",
+  "version": "1.0.0",
+  "private": true,
+  "description": "아르카나 사가 : 성역의 수호자 — Capacitor Android 패키징",
+  "scripts": {
+    "build:www": "python3 scripts/build_www.py",
+    "sync:android": "npx cap sync android",
+    "add:android": "npx cap add android",
+    "open:android": "npx cap open android",
+    "apk:debug": "cd android && ./gradlew assembleDebug",
+    "apk:release": "cd android && ./gradlew assembleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}

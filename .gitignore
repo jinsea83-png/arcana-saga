@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+data/
+pad.db
+pad.db-*
+mobile/node_modules/
+mobile/android/
+mobile/www/
+*.apk
+*.aab
+.DS_Store

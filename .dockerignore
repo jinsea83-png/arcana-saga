@@ -1,0 +1,6 @@
+.git
+.github
+mobile
+__pycache__
+pad.db*
+data
