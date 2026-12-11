@@ -734,3 +734,42 @@ html.no-fx .lb-fx,html.no-fx .lb-fx *{animation:none !important;}
 .acct-msg{min-height:17px;font-size:12px;color:var(--red);text-align:center;margin:2px 0 0;}
 .refund-note{text-align:center;font-size:12px;color:var(--gold-hi);margin:10px 0 0;line-height:1.5;}
 .ph-dupe.refund,.pl-dupe.refund{background:var(--gold);color:var(--gold-ink);}
+
+/* ============================================================
+   보석 드롭 · 판 (v7)
+   어두운 흑요석 트레이 위에서 6속성이 또렷하게 갈리도록 바탕을 깊게 낮추고,
+   드롭은 유리/보석 구슬처럼 하이라이트·림라이트·그림자를 겹쳐 그린다.
+   ============================================================ */
+.board{
+  background:
+    radial-gradient(120% 80% at 50% 6%, #1d2a45 0%, #131b2c 44%, #0a0e17 100%);
+  border:1px solid #6f5d35;
+  box-shadow:
+    inset 0 0 0 2px #35496e,
+    inset 0 2px 0 #ffffff14,
+    inset 0 -14px 30px #00000088,
+    inset 0 0 30px #00000066,
+    0 8px 22px #00000055;
+}
+.board::before{
+  background:
+    linear-gradient(#ffffff0e 1px,transparent 1px) 0 0/16.6667% 20%,
+    linear-gradient(90deg,#ffffff0e 1px,transparent 1px) 0 0/16.6667% 20%;
+  opacity:.8;
+}
+.board::after{
+  content:"";position:absolute;inset:0;border-radius:9px;pointer-events:none;
+  background:radial-gradient(110% 70% at 50% 0%, #ffffff12 0%, transparent 60%);
+}
+.orb{padding:1.5px;}
+.orb-in{position:relative;}
+.orb-in svg{
+  filter:
+    drop-shadow(0 3px 4px #00000099)
+    drop-shadow(0 1px 1px #00000055)
+    saturate(1.12) contrast(1.04);
+}
+.orb.sel .orb-in svg{
+  filter:drop-shadow(0 0 9px #ffffffdd) drop-shadow(0 2px 4px #00000099) brightness(1.14) saturate(1.2);
+}
+.orb.sel .orb-in{transform:scale(1.07);}

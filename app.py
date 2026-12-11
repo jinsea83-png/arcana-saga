@@ -144,16 +144,228 @@ MAT_BY_ID = {m["id"]: m for m in MATERIALS}
 
 # ---------------------------------------------------------------- units
 def L(name, desc, hp=1.0, atkAll=1.0, atkAttr=None, rec=1.0,
-      atkCombo=None, atkAttrs=None, moveBonus=0):
-    """리더스킬.  파티 1번 슬롯에 놓인 유닛의 것만 전투에 적용된다."""
-    return {"name": name, "desc": desc, "hp": hp, "atkAll": atkAll,
-            "atkAttr": atkAttr or {}, "rec": rec, "atkCombo": atkCombo,
-            "atkAttrs": atkAttrs, "moveBonus": moveBonus}
+      atkCombo=None, atkAttrs=None, moveBonus=0, conds=None):
+    """리더스킬.  파티 1번 슬롯에 놓인 유닛의 것만 전투에 적용된다.
+
+    conds 에 조건형 리더스킬 파라미터를 담는다(아래 리더스킬 라이브러리 참고).
+    모르는 키는 그대로 실려 클라이언트로 가고, 클라이언트가 읽지 않으면 무시된다.
+    """
+    d = {"name": name, "desc": desc, "hp": hp, "atkAll": atkAll,
+         "atkAttr": atkAttr or {}, "rec": rec, "atkCombo": atkCombo,
+         "atkAttrs": atkAttrs, "moveBonus": moveBonus}
+    if conds:
+        for k, v in conds.items():
+            if v is not None:
+                d[k] = v
+    return d
 
 
 def S(name, cat, desc, cd, effects):
     """액티브 스킬.  cd는 필요한 드롭 해소 개수(게이지 상한)."""
     return {"name": name, "cat": cat, "desc": desc, "cd": cd, "effects": effects}
+
+
+# ---------------------------------------------------------------- 리더스킬 라이브러리
+#  조건형 리더스킬(콤보·다색·연결·체력·스킬복합)을 오리지널 이름과 설명으로 만든다.
+#  설명문은 " · " 로 나뉜 조각의 합이고, 조각마다 js/i18n-rules.js 에 번역 규칙이 있어
+#  ko/en/ja/zh 가 자동으로 맞는다.  숫자만 바뀌므로 규칙 하나로 계열 전체가 번역된다.
+LS_KO = {"fire": "불", "water": "물", "wood": "나무", "light": "빛",
+         "dark": "어둠", "heart": "회복"}
+
+LS_NOUN = {"combo": "연격", "attr_combo": "연격", "link": "수호진",
+           "attrs": "공명", "attr_set": "맹세", "attr_set2": "계약",
+           "hp_above": "성역", "hp_below": "결의", "stat_skill": "지휘",
+           "base_combo": "투지", "combo_shield": "가호", "single": "위세"}
+
+
+def _f(v):
+    return "%.1f" % v
+
+
+def _others(attr):
+    i = ATTRS.index(attr)
+    return [ATTRS[(i + k) % 5] for k in range(1, 5)]
+
+
+def _set3(attr, i):
+    o = _others(attr)
+    return [attr, o[i % 4], o[(i + 1) % 4]]
+
+
+def _set2(attr, i):
+    o = _others(attr)
+    return [attr, o[(i + 1) % 4]]
+
+
+def _ko_set(attrs):
+    return "·".join(LS_KO[a] for a in attrs)
+
+
+def _ro(attr):
+    """받침에 맞는 조사 — 불/물/나무는 '로', 빛/어둠/회복은 '으로'."""
+    return "로" if attr in ("fire", "water", "wood") else "으로"
+
+
+def _ro_of(attrs):
+    return _ro(attrs[-1] if isinstance(attrs, (list, tuple)) else attrs)
+
+
+def _ls_combo(attr, role, rarity, i):
+    """콤보 배수형 — 콤보가 늘수록 배율이 올라 상한에서 멈춘다."""
+    start, base, step, n = {"R": (3, 1.8, 0.6, 3), "SR": (4, 2.4, 0.8, 3),
+                            "SSR": (4, 3.0, 1.2, 4), "UR": (5, 3.6, 1.5, 4)}[rarity]
+    top, cap = start + n, round(base + step * n, 2)
+    desc = "%d콤보부터 공격력 %s배 · 콤보당 %s배 상승 · %d콤보 이상 %s배" % (
+        start, _f(base), _f(step), top, _f(cap))
+    return desc, {"conds": {"comboRamp": {"min": start, "base": base,
+                                          "step": step, "cap": cap}}}
+
+
+def _ls_attr_combo(attr, role, rarity, i):
+    """동속성 다콤보형 — 같은 속성 드롭을 여러 콤보로 터뜨려야 한다."""
+    a = LS_KO[attr]
+    m1, m2 = {"R": (2.4, 3.6), "SR": (3.0, 4.6),
+              "SSR": (3.8, 6.0), "UR": (4.4, 7.2)}[rarity]
+    desc = "%s 드롭 2콤보 이상 시 공격력 %s배 · %s 드롭 3콤보 이상 시 공격력 %s배" % (
+        a, _f(m1), a, _f(m2))
+    return desc, {"conds": {"attrCombo": {"attr": attr, "tiers": [
+        {"min": 2, "mult": m1}, {"min": 3, "mult": m2}]}}}
+
+
+def _ls_link(attr, role, rarity, i):
+    """드롭 연결(갯수) 배수형 — 6개/8개 연결, 또는 자기 속성 5개 + 고정 추가타."""
+    if i % 2 == 0:
+        s1, m1, s2, m2 = {"R": (5, 2.6, 7, 3.8), "SR": (6, 3.2, 8, 4.8),
+                          "SSR": (6, 4.0, 8, 6.0), "UR": (6, 4.6, 8, 6.8)}[rarity]
+        desc = ("같은 속성 %d개 이상 연결 시 공격력 %s배 · "
+                "같은 속성 %d개 이상 연결 시 공격력 %s배") % (
+            s1, _f(m1), s2, _f(m2))
+        return desc, {"conds": {"link": {"attr": None, "tiers": [
+            {"size": s1, "mult": m1}, {"size": s2, "mult": m2}]}}}
+    a = LS_KO[attr]
+    m = {"R": 2.6, "SR": 3.2, "SSR": 4.0, "UR": 4.6}[rarity]
+    flat = {"R": 1500, "SR": 3000, "SSR": 6000, "UR": 10000}[rarity]
+    desc = "%s 드롭 5개 이상 연결 시 공격력 %s배 · 매 턴 고정 데미지 %d" % (a, _f(m), flat)
+    return desc, {"conds": {"link": {"attr": attr, "tiers": [
+        {"size": 5, "mult": m}]}, "flatAdd": flat}}
+
+
+def _ls_attrs(attr, role, rarity, i):
+    """다색 지정색 배수형 — 한 번에 여러 속성을 공격해야 발동."""
+    if rarity in ("R", "SR"):
+        m = 2.0 if rarity == "R" else 2.6
+        return ("3속성 이상 동시 공격 시 공격력 %s배" % _f(m),
+                {"conds": {"atkAttrs": {"min": 3, "mult": m}}})
+    if rarity == "SSR":
+        return ("4속성(회복 포함) 이상 동시 공격 시 공격력 3.6배",
+                {"conds": {"atkAttrs": {"min": 4, "mult": 3.6, "heart": True}}})
+    return ("5속성 동시 공격 시 공격력 4.6배 · +1콤보 가산",
+            {"conds": {"atkAttrs": {"min": 5, "mult": 4.6}, "comboAdd": 1}})
+
+
+def _ls_attr_set(attr, role, rarity, i):
+    """지정 3속성 동시 공격형 — 자기 속성 + 두 속성을 함께 터뜨린다."""
+    s = _set3(attr, i)
+    m = {"R": 2.6, "SR": 3.2, "SSR": 4.0, "UR": 4.8}[rarity]
+    sh = {"R": 0, "SR": 0, "SSR": 0.25, "UR": 0.3}[rarity]
+    desc = "%s 동시 공격 시 공격력 %s배" % (_ko_set(s), _f(m))
+    cond = {"attrs": s, "mult": m}
+    if sh:
+        cond["shield"] = sh
+        desc += " · 받는 피해 %d%% 경감" % round(sh * 100)
+    return desc, {"conds": {"attrSets": [cond]}}
+
+
+def _ls_attr_set2(attr, role, rarity, i):
+    """지정 2속성 동시 공격형."""
+    s = _set2(attr, i)
+    m = {"R": 2.2, "SR": 2.8, "SSR": 3.4, "UR": 4.2}[rarity]
+    return ("%s 동시 공격 시 공격력 %s배" % (_ko_set(s), _f(m)),
+            {"conds": {"attrSets": [{"attrs": s, "mult": m}]}})
+
+
+def _ls_hp_above(attr, role, rarity, i):
+    """체력 조건형 — HP가 높을 때 강하다."""
+    m = {"R": 2.4, "SR": 3.0, "SSR": 3.8, "UR": 5.0}[rarity]
+    return ("HP 80%% 이상일 때 공격력 %s배" % _f(m),
+            {"conds": {"hpAbove": {"pct": 0.8, "mult": m}}})
+
+
+def _ls_hp_below(attr, role, rarity, i):
+    """체력 조건형 — HP가 낮을 때 강하고 단단해진다."""
+    m = {"R": 2.6, "SR": 3.4, "SSR": 4.2, "UR": 5.4}[rarity]
+    sh = {"R": 0, "SR": 0.25, "SSR": 0.3, "UR": 0.35}[rarity]
+    desc = "HP 50%% 이하일 때 공격력 %s배" % _f(m)
+    cond = {"hpBelow": {"pct": 0.5, "mult": m}}
+    if sh:
+        cond["shield"] = {"pct": sh}
+        desc += " · 받는 피해 %d%% 경감" % round(sh * 100)
+    return desc, {"conds": cond}
+
+
+def _ls_stat_skill(attr, role, rarity, i):
+    """스탯·스킬 복합형 — HP·회복력을 올리고 스킬을 쓴 턴에 크게 터진다."""
+    hp = {"R": 1.3, "SR": 1.4, "SSR": 1.5, "UR": 1.8}[rarity]
+    rec = {"R": 1.3, "SR": 1.4, "SSR": 1.5, "UR": 1.8}[rarity]
+    m = {"R": 2.4, "SR": 3.0, "SSR": 3.6, "UR": 4.4}[rarity]
+    desc = "HP %s배 · 회복력 %s배 · 스킬 사용 턴 공격력 %s배" % (_f(hp), _f(rec), _f(m))
+    return desc, {"hp": hp, "rec": rec, "conds": {"skillTurn": {"mult": m}}}
+
+
+def _ls_base_combo(attr, role, rarity, i):
+    """기본 배수 + 콤보 추가 배수(곱해진다)."""
+    base = {"R": 1.8, "SR": 2.1, "SSR": 2.4, "UR": 2.6}[rarity]
+    ex = {"R": 1.6, "SR": 1.9, "SSR": 2.2, "UR": 2.6}[rarity]
+    desc = "공격력 %s배 · 5콤보 이상 시 추가 %s배" % (_f(base), _f(ex))
+    return desc, {"atkAll": base, "conds": {"atkCombo": {"min": 5, "mult": ex}}}
+
+
+def _ls_combo_shield(attr, role, rarity, i):
+    """콤보 + 피해 경감 복합형."""
+    m = {"R": 2.4, "SR": 3.2, "SSR": 4.2, "UR": 5.2}[rarity]
+    sh = {"R": 0.15, "SR": 0.2, "SSR": 0.25, "UR": 0.3}[rarity]
+    desc = "6콤보 이상 공격력 %s배 · 받는 피해 %d%% 경감" % (_f(m), round(sh * 100))
+    return desc, {"conds": {"atkCombo": {"min": 6, "mult": m},
+                            "shield": {"pct": sh}}}
+
+
+def _ls_single(attr, role, rarity, i):
+    """단일 속성 강화형 — 저등급 잡몹용."""
+    a = LS_KO[attr]
+    m = {"R": 1.8, "SR": 2.2, "SSR": 2.8, "UR": 3.2}[rarity]
+    kw = {}
+    desc = "%s 속성 공격력 %s배" % (a, _f(m))
+    if role == "balance":
+        kw["hp"] = 1.25
+        desc += " · HP 1.25배"
+    elif role == "support":
+        kw["rec"] = 1.5
+        desc += " · 회복력 1.5배"
+    else:
+        kw["moveBonus"] = 1.5
+        desc += " · 드롭 조작시간 +1.5초"
+    return desc, dict(atkAttr={attr: m}, **kw)
+
+
+LS_KINDS = {
+    "combo": _ls_combo, "attr_combo": _ls_attr_combo, "link": _ls_link,
+    "attrs": _ls_attrs, "attr_set": _ls_attr_set, "attr_set2": _ls_attr_set2,
+    "hp_above": _ls_hp_above, "hp_below": _ls_hp_below,
+    "stat_skill": _ls_stat_skill, "base_combo": _ls_base_combo,
+    "combo_shield": _ls_combo_shield, "single": _ls_single,
+}
+
+# 역할별로 조건형을 돌려 배치한다 — 같은 속성·역할이라도 리더 조건이 겹치지 않게.
+LS_BY_ROLE = {
+    "attacker": ["combo", "attr_combo", "link", "hp_below", "attr_set", "base_combo"],
+    "balance": ["attrs", "hp_above", "link", "attr_set2", "combo_shield", "stat_skill"],
+    "support": ["attr_set", "stat_skill", "attrs", "combo", "hp_above", "attr_set2"],
+}
+
+
+def ls_make(kind, attr, role, rarity, i, epithet):
+    desc, kw = LS_KINDS[kind](attr, role, rarity, i)
+    return L("%s의 %s" % (epithet, LS_NOUN[kind]), desc, **kw)
 
 
 # 각성(패시브) — 역할별 기본 특성.  전투 계산과 HUD에 그대로 드러난다.
@@ -193,68 +405,77 @@ UNITS = [
       "assets/unit-baby-dragon.jpg",
       S("불꽃 숨결", "브레스", "적 1체에 불 속성 공격력 6배 피해 14",
         14, [{"k": "nuke", "hits": 6.0, "attr": "fire"}]),
-      L("새끼 화룡의 투지", "불 속성 공격력 2.5배 · HP 1.2배", hp=1.2, atkAttr={"fire": 2.5})),
+      L("새끼 화룡의 투지", "3콤보부터 공격력 1.8배 · 콤보당 0.6배 상승 · 6콤보 이상 3.6배",
+        conds={"comboRamp": {"min": 3, "base": 1.8, "step": 0.6, "cap": 3.6}})),
     U("nyarsha", "냐르샤", "서리꽃 수인 마법사", "water", "SR", "balance", True, 14,
       "assets/unit-cat-mage.jpg",
       S("빙결의 세레나데", "더블 변환", "나무·회복 드롭을 물로 4개 변환 + 물 속성 2배 피해",
         16, [{"k": "convert", "from": ["wood", "heart"], "to": "water", "count": 4},
              {"k": "nuke", "hits": 2.0, "attr": "water"}]),
-      L("서리꽃의 가호", "물 속성 공격력 2.5배 · 회복력 1.5배", atkAttr={"water": 2.5}, rec=1.5),
+      L("서리꽃의 가호", "물·빛 동시 공격 시 공격력 2.8배 · 회복력 1.5배",
+        rec=1.5, conds={"attrSets": [{"attrs": ["water", "light"], "mult": 2.8}]}),
       hp=1.0, atk=1.02),
     U("lily", "릴리", "빛의 꼬마 요정", "light", "R", "support", True, 11,
       "assets/unit-fairy-healer.jpg",
       S("치유의 가호", "회복", "최대 HP의 35% 회복 + 회복 드롭 3개 생성",
         15, [{"k": "heal", "pct": 0.35}, {"k": "make", "attr": "heart", "count": 3}]),
-      L("요정의 축복", "빛 속성 공격력 2.2배 · 회복력 2.0배", atkAttr={"light": 2.2}, rec=2.0),
+      L("요정의 축복", "HP 80% 이상일 때 공격력 2.0배 · 회복력 1.8배",
+        rec=1.8, conds={"hpAbove": {"pct": 0.8, "mult": 2.0}}),
       rec=1.05),
     U("miho", "미호", "숲의 여우 드루이드", "wood", "SR", "balance", True, 13,
       "assets/unit-fox-druid.jpg",
       S("숲의 속삭임", "더블 변환", "불·물 드롭을 나무로 4개 변환 + 적 공격 1턴 지연",
         17, [{"k": "convert", "from": ["fire", "water"], "to": "wood", "count": 4},
              {"k": "delay", "turns": 1}]),
-      L("숲의 가르침", "나무 속성 공격력 2.5배 · 3속성 이상 동시 공격 시 공격력 2.5배",
-        atkAttr={"wood": 2.5}, atkAttrs={"min": 3, "mult": 2.5}),
+      L("숲의 가르침", "3속성 이상 동시 공격 시 공격력 2.6배 · HP 1.2배",
+        hp=1.2, conds={"atkAttrs": {"min": 3, "mult": 2.6}}),
       atk=1.03),
     U("kuro", "쿠로", "그림자 고양이 소환사", "dark", "R", "attacker", True, 12,
       "assets/unit-shadow-kitten.jpg",
       S("그림자 소환", "브레스", "어둠 속성 6배 피해 + 빛·회복 드롭을 어둠으로 3개 변환",
         16, [{"k": "nuke", "hits": 6.0, "attr": "dark"},
              {"k": "convert", "from": ["light", "heart"], "to": "dark", "count": 3}]),
-      L("그림자의 인도", "어둠 속성 공격력 2.5배 · 드롭 조작시간 +1.5초",
-        atkAttr={"dark": 2.5}, moveBonus=1.5),
+      L("그림자의 인도", "어둠 드롭 5개 이상 연결 시 공격력 2.4배 · 드롭 조작시간 +1.5초",
+        moveBonus=1.5, conds={"link": {"attr": "dark", "tiers": [{"size": 5, "mult": 2.4}]}}),
       hp=0.95),
     U("vega", "베르가", "홍염의 베르가", "fire", "SR", "attacker", False, 18,
       "assets/unit-flame-warrior.jpg",
       S("홍염 대검", "인핸스", "불 속성 9배 피해 + 2턴간 불 속성 공격력 2배",
         19, [{"k": "nuke", "hits": 9.0, "attr": "fire"},
              {"k": "enhance", "attr": "fire", "mult": 2.0, "turns": 2}]),
-      L("홍염의 맹세", "불 속성 공격력 2.8배 · HP 1.2배", hp=1.2, atkAttr={"fire": 2.8})),
+      L("홍염의 맹세", "불 드롭 2콤보 이상 시 공격력 3.0배 · 불 드롭 3콤보 이상 시 공격력 4.6배",
+        conds={"attrCombo": {"attr": "fire", "tiers": [
+            {"min": 2, "mult": 3.0}, {"min": 3, "mult": 4.6}]}})),
     U("kaien", "카이엔", "빙검의 카이엔", "water", "SSR", "attacker", False, 20,
       "assets/unit-ice-swordsman.jpg",
       S("빙검·월하", "브레스", "물 속성 12배 피해 + 적 공격 1턴 지연",
         22, [{"k": "nuke", "hits": 12.0, "attr": "water"}, {"k": "delay", "turns": 1}]),
-      L("빙검의 서약", "물 속성 공격력 3.0배 · 4콤보 이상 시 공격력 2.5배",
-        atkAttr={"water": 3.0}, atkCombo={"min": 4, "mult": 2.5}),
+      L("빙검의 서약", "4콤보부터 공격력 3.0배 · 콤보당 1.2배 상승 · 8콤보 이상 7.8배",
+        conds={"comboRamp": {"min": 4, "base": 3.0, "step": 1.2, "cap": 7.8}}),
       hp=1.05),
     U("adel", "아델", "성광의 아델", "light", "SSR", "support", False, 22,
       "assets/unit-paladin.jpg",
       S("성광의 심판", "수호", "최대 HP 40% 회복 + 빛 6배 피해 + 2턴간 받는 피해 50% 감소",
         24, [{"k": "heal", "pct": 0.40}, {"k": "nuke", "hits": 6.0, "attr": "light"},
              {"k": "shield", "pct": 0.5, "turns": 2}]),
-      L("성광의 맹세", "빛 속성 공격력 2.8배 · HP 1.5배", hp=1.5, atkAttr={"light": 2.8})),
+      L("성광의 맹세", "HP 1.5배 · 회복력 1.5배 · 스킬 사용 턴 공격력 3.6배",
+        hp=1.5, rec=1.5, conds={"skillTurn": {"mult": 3.6}})),
     U("selene", "셀레네", "심연의 셀레네", "dark", "SSR", "attacker", False, 24,
       "assets/unit-dark-sorceress.jpg",
-      S("심연의 손아귀", "위압", "적 공격 3턴 지연 + 어둠 7배 피해 + 2턴간 어둠 공격력 2배",
-        25, [{"k": "delay", "turns": 3}, {"k": "nuke", "hits": 7.0, "attr": "dark"},
+      S("심연의 손아귀", "위압", "적 현재 HP의 20% 피해 + 적 공격 3턴 지연 + 어둠 7배 피해 + 2턴간 어둠 공격력 2배",
+        25, [{"k": "gravity", "pct": 0.2}, {"k": "delay", "turns": 3},
+             {"k": "nuke", "hits": 7.0, "attr": "dark"},
              {"k": "enhance", "attr": "dark", "mult": 2.0, "turns": 2}]),
-      L("심연의 유혹", "어둠 속성 공격력 3.0배 · HP 1.3배", hp=1.3, atkAttr={"dark": 3.0}),
+      L("심연의 유혹", "HP 50% 이하일 때 공격력 4.2배 · 받는 피해 30% 경감",
+        conds={"hpBelow": {"pct": 0.5, "mult": 4.2}, "shield": {"pct": 0.3}}),
       hp=0.93, atk=1.06),
     U("roen", "로엔", "천궁의 로엔", "wood", "SSR", "attacker", False, 20,
       "assets/unit-elf-ranger.jpg",
       S("천궁·연사", "브레스", "나무 속성 14배 관통 피해", 23,
         [{"k": "nuke", "hits": 14.0, "attr": "wood"}]),
-      L("천궁의 시선", "나무 속성 공격력 2.8배 · 드롭 조작시간 +1.5초",
-        atkAttr={"wood": 2.8}, moveBonus=1.5),
+      L("천궁의 시선", "같은 속성 6개 이상 연결 시 공격력 4.0배 · 같은 속성 8개 이상 연결 시 공격력 6.0배",
+        conds={"link": {"attr": None, "tiers": [
+            {"size": 6, "mult": 4.0}, {"size": 8, "mult": 6.0}]}}),
       hp=1.02),
 
     # ---------------- 진화체 10종
@@ -262,72 +483,79 @@ UNITS = [
       "assets/unit-koko-x.jpg",
       S("홍련의 포효", "브레스", "불 속성 9배 피해 + 불 드롭 2개 생성",
         18, [{"k": "nuke", "hits": 9.0, "attr": "fire"}, {"k": "make", "attr": "fire", "count": 2}]),
-      L("홍련의 지배", "불 속성 공격력 3.0배 · HP 1.3배", hp=1.3, atkAttr={"fire": 3.0})),
+      L("홍련의 지배", "4콤보부터 공격력 2.4배 · 콤보당 0.8배 상승 · 7콤보 이상 4.8배",
+        conds={"comboRamp": {"min": 4, "base": 2.4, "step": 0.8, "cap": 4.8}})),
     U("nyarsha_x", "대마도사 냐르샤", "창해의 대마도사 냐르샤", "water", "SSR", "balance", True, 19,
       "assets/unit-nyarsha-x.jpg",
       S("창해의 대현문", "더블 변환", "나무·회복 드롭을 물로 5개 변환 + 물 3.2배 피해",
         19, [{"k": "convert", "from": ["wood", "heart"], "to": "water", "count": 5},
              {"k": "nuke", "hits": 3.2, "attr": "water"}]),
-      L("창해의 지휘", "물 속성 공격력 3.0배 · 회복력 1.8배", atkAttr={"water": 3.0}, rec=1.8),
+      L("창해의 지휘", "물·나무·어둠 동시 공격 시 공격력 4.0배 · 받는 피해 25% 경감",
+        conds={"attrSets": [{"attrs": ["water", "wood", "dark"], "mult": 4.0,
+                            "shield": 0.25}]}),
       atk=1.02),
     U("lily_x", "수호천사 릴리", "성휘의 수호천사 릴리", "light", "SR", "support", True, 16,
       "assets/unit-lily-x.jpg",
       S("성휘의 빛무리", "수호", "최대 HP 50% 회복 + 회복 드롭 4개 생성 + 2턴간 받는 피해 30% 감소",
         18, [{"k": "heal", "pct": 0.50}, {"k": "make", "attr": "heart", "count": 4},
              {"k": "shield", "pct": 0.3, "turns": 2}]),
-      L("성휘의 수호", "빛 속성 공격력 2.8배 · HP 1.4배", hp=1.4, atkAttr={"light": 2.8}),
+      L("성휘의 수호", "3속성 이상 동시 공격 시 공격력 2.6배 · 회복력 1.6배",
+        rec=1.6, conds={"atkAttrs": {"min": 3, "mult": 2.6}}),
       rec=1.05),
     U("miho_x", "구미호 미호", "선목의 구미호 미호", "wood", "SSR", "balance", True, 18,
       "assets/unit-miho-x.jpg",
-      S("구미의 환영", "위압", "불·물 드롭을 나무로 5개 변환 + 적 공격 2턴 지연",
+      S("구미의 환영", "위압", "불·물 드롭을 나무로 5개 변환 + 적 전체의 공격 2턴 지연",
         20, [{"k": "convert", "from": ["fire", "water"], "to": "wood", "count": 5},
-             {"k": "delay", "turns": 2}]),
-      L("구미호의 홀림", "나무 속성 공격력 3.0배 · 4콤보 이상 시 공격력 3.0배",
-        atkAttr={"wood": 3.0}, atkCombo={"min": 4, "mult": 3.0}),
+             {"k": "delay", "turns": 2, "all": True}]),
+      L("구미호의 홀림", "나무·빛·어둠 동시 공격 시 공격력 4.0배 · HP 1.3배",
+        hp=1.3, conds={"attrSets": [{"attrs": ["wood", "light", "dark"], "mult": 4.0}]}),
       atk=1.03),
     U("kuro_x", "흑묘 쿠로", "월식의 흑묘 쿠로", "dark", "SR", "attacker", True, 17,
       "assets/unit-kuro-x.jpg",
       S("월식의 사슬", "브레스", "어둠 8배 피해 + 빛·회복 드롭을 어둠으로 4개 변환",
         18, [{"k": "nuke", "hits": 8.0, "attr": "dark"},
              {"k": "convert", "from": ["light", "heart"], "to": "dark", "count": 4}]),
-      L("월식의 계약", "어둠 속성 공격력 3.0배 · 드롭 조작시간 +2초",
-        atkAttr={"dark": 3.0}, moveBonus=2.0),
+      L("월식의 계약", "어둠 드롭 2콤보 이상 시 공격력 3.0배 · 어둠 드롭 3콤보 이상 시 공격력 4.6배",
+        conds={"attrCombo": {"attr": "dark", "tiers": [
+            {"min": 2, "mult": 3.0}, {"min": 3, "mult": 4.6}]}}),
       hp=0.95),
     U("vega_x", "용기사 베르가", "연옥의 용기사 베르가", "fire", "SSR", "attacker", False, 23,
       "assets/unit-vega-x.jpg",
       S("연옥참", "인핸스", "불 12배 피해 + 2턴간 불 속성 공격력 2.2배",
         22, [{"k": "nuke", "hits": 12.0, "attr": "fire"},
              {"k": "enhance", "attr": "fire", "mult": 2.2, "turns": 2}]),
-      L("연옥의 군주", "불 속성 공격력 3.2배 · HP 1.4배", hp=1.4, atkAttr={"fire": 3.2})),
+      L("연옥의 군주", "공격력 2.4배 · 5콤보 이상 시 추가 2.2배",
+        atkAll=2.4, atkCombo={"min": 5, "mult": 2.2})),
     U("kaien_x", "검성 카이엔", "극빙의 검성 카이엔", "water", "UR", "attacker", False, 27,
       "assets/unit-kaien-x.jpg",
       S("극빙·설화", "브레스", "물 16배 피해 + 적 공격 2턴 지연",
         24, [{"k": "nuke", "hits": 16.0, "attr": "water"}, {"k": "delay", "turns": 2}]),
-      L("극빙의 경지", "물 속성 공격력 3.5배 · 5콤보 이상 시 공격력 3.0배",
-        atkAttr={"water": 3.5}, atkCombo={"min": 5, "mult": 3.0}),
+      L("극빙의 경지", "5콤보부터 공격력 3.6배 · 콤보당 1.5배 상승 · 9콤보 이상 9.6배",
+        conds={"comboRamp": {"min": 5, "base": 3.6, "step": 1.5, "cap": 9.6}}),
       hp=1.05),
     U("adel_x", "대천사 아델", "성역의 대천사 아델", "light", "UR", "support", False, 29,
       "assets/unit-adel-x.jpg",
       S("천상의 심판", "수호", "최대 HP 55% 회복 + 빛 8배 피해 + 2턴간 받는 피해 50% 감소",
         26, [{"k": "heal", "pct": 0.55}, {"k": "nuke", "hits": 8.0, "attr": "light"},
              {"k": "shield", "pct": 0.5, "turns": 2}]),
-      L("성역의 심판", "빛 속성 공격력 3.2배 · HP 1.6배 · 회복력 1.5배",
-        hp=1.6, atkAttr={"light": 3.2}, rec=1.5)),
+      L("성역의 심판", "HP 1.8배 · 회복력 1.8배 · 스킬 사용 턴 공격력 4.4배",
+        hp=1.8, rec=1.8, conds={"skillTurn": {"mult": 4.4}})),
     U("selene_x", "마녀 셀레네", "허무의 마녀 셀레네", "dark", "UR", "attacker", False, 30,
       "assets/unit-selene-x.jpg",
       S("허무 개방", "위압", "적 공격 4턴 지연 + 어둠 10배 피해 + 2턴간 어둠 공격력 2.2배",
         28, [{"k": "delay", "turns": 4}, {"k": "nuke", "hits": 10.0, "attr": "dark"},
              {"k": "enhance", "attr": "dark", "mult": 2.2, "turns": 2}]),
-      L("허무의 손아귀", "어둠 속성 공격력 3.5배 · 4콤보 이상 시 공격력 3.0배",
-        atkAttr={"dark": 3.5}, atkCombo={"min": 4, "mult": 3.0}),
+      L("허무의 손아귀", "어둠 드롭 2콤보 이상 시 공격력 4.4배 · 어둠 드롭 3콤보 이상 시 공격력 7.2배",
+        conds={"attrCombo": {"attr": "dark", "tiers": [
+            {"min": 2, "mult": 4.4}, {"min": 3, "mult": 7.2}]}}),
       hp=0.93, atk=1.06),
     U("roen_x", "대현자 로엔", "천궁의 대현자 로엔", "wood", "UR", "attacker", False, 27,
       "assets/unit-roen-x.jpg",
-      S("성좌의 궁", "브레스", "나무 18배 관통 피해 + 나무 드롭 2개 생성",
+      S("성좌의 궁", "브레스", "나무 18배 관통 피해 + 방어 무시 고정 데미지 20000",
         25, [{"k": "nuke", "hits": 18.0, "attr": "wood"},
-             {"k": "make", "attr": "wood", "count": 2}]),
-      L("성좌의 통찰", "나무 속성 공격력 3.2배 · 3속성 이상 동시 공격 시 공격력 3.5배",
-        atkAttr={"wood": 3.2}, atkAttrs={"min": 3, "mult": 3.5}),
+             {"k": "fixed", "dmg": 20000, "all": True}]),
+      L("성좌의 통찰", "5속성 동시 공격 시 공격력 4.6배 · +1콤보 가산",
+        conds={"atkAttrs": {"min": 5, "mult": 4.6}, "comboAdd": 1}),
       hp=1.02),
 ]
 
@@ -346,16 +574,28 @@ for _a in ATTRS:
 # ---------------- 적 캐릭터(던전 등장 · 클리어 시 낮은 확률 획득)
 # 던전 웨이브에 나오는 적은 모두 이 목록의 캐릭터이며, 도감·박스·파티에 그대로 쓴다.
 def FOE(uid, name, title, attr, rarity, role, art, cost, skill_name, hits,
-        leader_mult, every=4, extra=None, desc="", passive=None, tint=0):
+        leader_mult, every=4, extra=None, desc="", passive=None, tint=0, leader=None):
     effs = [{"k": "nuke", "hits": hits, "attr": attr}]
     if extra:
         effs.append(extra)
+    _FOE_SEQ[0] += 1
+    if leader is None:
+        if rarity == "R":
+            leader = L(name + "의 위세", "%s 속성 공격력 %.1f배" % (ATTR_KO[attr], leader_mult),
+                       atkAttr={attr: leader_mult})
+        else:
+            kinds = ["attr_combo", "link", "combo", "attr_set", "attr_set2",
+                     "base_combo", "hp_below"]
+            kind = kinds[(_FOE_SEQ[0] + ATTRS.index(attr) * 2) % len(kinds)]
+            leader = ls_make(kind, attr, role, rarity, _FOE_SEQ[0], name)
     return U(uid, name, title, attr, rarity, role, False, cost, art,
              S(skill_name, "브레스", "%s 속성 %s배 피해" % (ATTR_KO[attr], hits), 16, effs),
-             L(name + "의 위세", "%s 속성 공격력 %.1f배" % (ATTR_KO[attr], leader_mult),
-               atkAttr={attr: leader_mult}),
+             leader,
              desc=desc or "던전에 출현하는 적 캐릭터. 클리어하면 낮은 확률로 획득할 수 있다.",
              passive=passive, enemy=True, tint=tint)
+
+
+_FOE_SEQ = [0]
 
 
 UNITS.extend([
@@ -508,60 +748,148 @@ EXP_COST = {"R": 8, "SR": 12, "SSR": 17, "UR": 24}
 
 
 def _exp_skill(attr, ep, role, rarity, i):
+    """확장 로스터의 액티브 스킬 — 역할과 순번에 따라 메커니즘을 돌려 쓴다.
+
+    브레스(배수 피해)·더블 변환·전체 진·인핸스·그라비티·고정 데미지·턴 밀기·
+    조작시간·콤보 가산·회복·방패를 고르게 배분한다.
+    """
     a = ATTR_KO[attr]
+    o = _others(attr)
+    o1 = ATTR_KO[o[i % 4]]
+    o2 = ATTR_KO[o[(i + 1) % 4]]
+    hits = {"R": 3.5, "SR": 5.5, "SSR": 9.0, "UR": 14.0}[rarity]
+    cd = {"R": 12, "SR": 15, "SSR": 19, "UR": 22}[rarity]
+
     if role == "attacker":
-        hits = {"R": 3.5, "SR": 5.5, "SSR": 9.0, "UR": 14.0}[rarity]
-        cd = {"R": 12, "SR": 15, "SSR": 19, "UR": 22}[rarity]
-        eff = [{"k": "nuke", "hits": hits, "attr": attr}]
-        extra = ""
-        if rarity in ("SSR", "UR"):
-            turns = 1 if rarity == "SSR" else 2
-            eff.append({"k": "delay", "turns": turns})
-            extra = " · 적 공격 %d턴 지연" % turns
-        rank = {"R": "일섬", "SR": "참격", "SSR": "절단", "UR": "종말"}[rarity]
-        return S("%s의 %s" % (ep, rank), "브레스",
-                 "%s 속성 공격력 %.1f배 피해%s" % (a, hits, extra), cd, eff)
+        v = i % 6
+        if v == 0:
+            turns = 1 if rarity in ("R", "SR") else 2
+            return S("%s의 일섬" % ep, "브레스",
+                     "%s 속성 공격력 %s배 피해 + 적 공격 %d턴 지연" % (a, _f(hits), turns),
+                     cd, [{"k": "nuke", "hits": hits, "attr": attr},
+                          {"k": "delay", "turns": turns}])
+        if v == 1:
+            pct = {"R": 20, "SR": 22, "SSR": 25, "UR": 30}[rarity]
+            return S("%s의 종말" % ep, "위압",
+                     "적 현재 HP의 %d%% 피해 + %s 속성 공격력 %s배 피해" % (
+                         pct, a, _f(round(hits * 0.6, 1))),
+                     cd + 4, [{"k": "gravity", "pct": pct / 100.0},
+                              {"k": "nuke", "hits": round(hits * 0.6, 1), "attr": attr}])
+        if v == 2:
+            dmg = {"R": 8000, "SR": 15000, "SSR": 30000, "UR": 50000}[rarity]
+            return S("%s의 분쇄" % ep, "더블 변환",
+                     "%s 드롭 전부를 %s%s 변환 + 방어 무시 고정 데미지 %d" % (o1, a, _ro(attr), dmg),
+                     cd + 3, [{"k": "convert", "from": [o[i % 4]], "to": attr, "all": True},
+                              {"k": "fixed", "dmg": dmg, "all": True}])
+        if v == 3:
+            mult = {"R": 1.8, "SR": 2.0, "SSR": 2.2, "UR": 2.4}[rarity]
+            return S("%s의 참격" % ep, "인핸스",
+                     "%s 속성 공격력 %s배 피해 + 2턴간 %s 속성 공격력 %s배" % (
+                         a, _f(hits), a, _f(mult)),
+                     cd + 1, [{"k": "nuke", "hits": hits, "attr": attr},
+                              {"k": "enhance", "attr": attr, "mult": mult, "turns": 2}])
+        if v == 4:
+            turns = 2 if rarity in ("R", "SR") else 3
+            return S("%s의 절단" % ep, "위압",
+                     "적 전체의 공격 %d턴 지연 + %s 속성 공격력 %s배 피해" % (
+                         turns, a, _f(round(hits * 0.8, 1))),
+                     cd + 3, [{"k": "delay", "turns": turns, "all": True},
+                              {"k": "nuke", "hits": round(hits * 0.8, 1), "attr": attr}])
+        return S("%s의 파동" % ep, "더블 변환",
+                 "판 전체를 %s%s 변환 + %s 속성 공격력 %s배 피해" % (
+                     _ko_set([attr, o[i % 4]]), _ro_of([o[i % 4]]), a,
+                     _f(round(hits * 0.55, 1))),
+                 cd + 3, [{"k": "board", "colors": [attr, o[i % 4]]},
+                          {"k": "nuke", "hits": round(hits * 0.55, 1), "attr": attr}])
+
     if role == "balance":
+        v = i % 5
         n = {"R": 2, "SR": 3, "SSR": 3, "UR": 4}[rarity]
-        hits = {"R": 1.4, "SR": 2.0, "SSR": 3.0, "UR": 4.5}[rarity]
-        cd = {"R": 13, "SR": 16, "SSR": 19, "UR": 22}[rarity]
-        src = ["water", "heart"] if attr == "wood" else ["wood", "heart"]
-        rank = {"R": "파동", "SR": "진격", "SSR": "분쇄", "UR": "해일"}[rarity]
-        return S("%s의 %s" % (ep, rank), "더블 변환",
-                 "나무·회복 드롭 %d개를 %s로 변환 + %s 속성 공격력 %.1f배 피해"
-                 % (n, a, a, hits), cd,
-                 [{"k": "convert", "from": src, "to": attr, "count": n},
-                  {"k": "nuke", "hits": hits, "attr": attr}])
+        bh = {"R": 1.4, "SR": 2.0, "SSR": 3.0, "UR": 4.5}[rarity]
+        bcd = {"R": 13, "SR": 16, "SSR": 19, "UR": 22}[rarity]
+        if v == 0:
+            return S("%s의 파동" % ep, "더블 변환",
+                     "%s·회복 드롭 %d개를 %s%s 변환 + %s 속성 공격력 %s배 피해" % (
+                         o1, n, a, _ro(attr), a, _f(bh)), bcd,
+                     [{"k": "convert", "from": [o[i % 4], "heart"], "to": attr, "count": n},
+                      {"k": "nuke", "hits": bh, "attr": attr}])
+        if v == 1:
+            return S("%s의 진격" % ep, "더블 변환",
+                     "판 전체를 %s%s 변환 + %s 속성 공격력 %s배 피해" % (
+                         _ko_set([attr, o[i % 4], o[(i + 1) % 4]]),
+                         _ro_of([o[(i + 1) % 4]]), a, _f(round(bh * 0.8, 1))),
+                     bcd + 3, [{"k": "board", "colors": [attr, o[i % 4], o[(i + 1) % 4]]},
+                               {"k": "nuke", "hits": round(bh * 0.8, 1), "attr": attr}])
+        if v == 2:
+            mult = {"R": 1.6, "SR": 1.8, "SSR": 2.0, "UR": 2.2}[rarity]
+            return S("%s의 분쇄" % ep, "인핸스",
+                     "2턴간 모든 속성 공격력 %s배 + %s 속성 공격력 %s배 피해" % (
+                         _f(mult), a, _f(bh)), bcd + 2,
+                     [{"k": "enhance", "attr": "all", "mult": mult, "turns": 2},
+                      {"k": "nuke", "hits": bh, "attr": attr}])
+        if v == 3:
+            pct = {"R": 15, "SR": 18, "SSR": 20, "UR": 25}[rarity]
+            return S("%s의 해일" % ep, "더블 변환",
+                     "%s 드롭 전부를 %s%s 변환 + 최대 HP의 %d%% 회복 + %s 속성 공격력 %s배 피해" % (
+                         o1, a, _ro(attr), pct, a, _f(max(1.2, round(bh * 0.7, 1)))), bcd + 1,
+                     [{"k": "convert", "from": [o[i % 4]], "to": attr, "all": True},
+                      {"k": "heal", "pct": pct / 100.0},
+                      {"k": "nuke", "hits": max(1.2, round(bh * 0.7, 1)), "attr": attr}])
+        pct = {"R": 15, "SR": 18, "SSR": 20, "UR": 25}[rarity]
+        return S("%s의 진격" % ep, "더블 변환",
+                 "판 전체를 %s%s 변환 + 최대 HP의 %d%% 회복 + %s 속성 공격력 %s배 피해" % (
+                     _ko_set([attr, o[i % 4]]), _ro_of([o[i % 4]]), pct, a,
+                     _f(max(1.2, round(bh * 0.5, 1)))), bcd + 2,
+                 [{"k": "board", "colors": [attr, o[i % 4]]},
+                  {"k": "heal", "pct": pct / 100.0},
+                  {"k": "nuke", "hits": max(1.2, round(bh * 0.5, 1)), "attr": attr}])
+
+    # support
+    v = i % 5
     pct = {"R": 0.25, "SR": 0.30, "SSR": 0.36, "UR": 0.45}[rarity]
-    cd = {"R": 14, "SR": 16, "SSR": 20, "UR": 24}[rarity]
+    pc = int(round(pct * 100))
     made = 2 if rarity in ("R", "SR") else 3
-    eff = [{"k": "heal", "pct": pct}, {"k": "make", "attr": "heart", "count": made}]
-    tail = ""
-    if rarity == "UR":
-        eff.append({"k": "shield", "pct": 0.4, "turns": 2})
-        tail = " · 2턴간 받는 피해 40% 감소"
-    rank = {"R": "가호", "SR": "축복", "SSR": "성역", "UR": "창세"}[rarity]
-    return S("%s의 %s" % (ep, rank), "회복",
-             "최대 HP의 %d%% 회복 + 회복 드롭 %d개 생성%s"
-             % (round(pct * 100), made, tail), cd, eff)
+    scd = {"R": 14, "SR": 16, "SSR": 20, "UR": 24}[rarity]
+    if v == 0:
+        return S("%s의 가호" % ep, "회복",
+                 "최대 HP의 %d%% 회복 + 회복 드롭 %d개 생성" % (pc, made), scd,
+                 [{"k": "heal", "pct": pct}, {"k": "make", "attr": "heart", "count": made}])
+    if v == 1:
+        sh = {"R": 0.4, "SR": 0.5, "SSR": 0.5, "UR": 0.6}[rarity]
+        turns = 2 if rarity in ("R", "SR") else 3
+        return S("%s의 성역" % ep, "수호",
+                 "최대 HP의 %d%% 회복 + %d턴간 받는 피해 %d%% 감소" % (
+                     pc, turns, round(sh * 100)), scd + 2,
+                 [{"k": "heal", "pct": pct}, {"k": "shield", "pct": sh, "turns": turns}])
+    if v == 2:
+        turns = {"R": 1, "SR": 2, "SSR": 2, "UR": 3}[rarity]
+        return S("%s의 축복" % ep, "회복",
+                 "최대 HP의 %d%% 회복 + 적 전체의 공격 %d턴 지연 + 회복 드롭 %d개 생성" % (
+                     pc, turns, made), scd + 1,
+                 [{"k": "heal", "pct": pct}, {"k": "delay", "turns": turns, "all": True},
+                  {"k": "make", "attr": "heart", "count": made}])
+    if v == 3:
+        sec = {"R": 3, "SR": 3, "SSR": 4, "UR": 4}[rarity]
+        return S("%s의 창세" % ep, "회복",
+                 "2턴간 드롭 조작시간 +%d초 + 최대 HP의 %d%% 회복" % (sec, pc), scd + 1,
+                 [{"k": "moveUp", "sec": sec, "turns": 2}, {"k": "heal", "pct": pct},
+                  {"k": "make", "attr": "heart", "count": made}])
+    cb = {"R": 1, "SR": 1, "SSR": 2, "UR": 2}[rarity]
+    return S("%s의 치유" % ep, "회복",
+             "1턴간 +%d콤보 + 최대 HP의 %d%% 회복 + 회복 드롭 %d개 생성" % (cb, pc, made), scd,
+             [{"k": "comboUp", "n": cb, "turns": 1}, {"k": "heal", "pct": pct},
+              {"k": "make", "attr": "heart", "count": made}])
 
 
-def _exp_leader(attr, ep, role, rarity):
-    mult = {"R": 1.8, "SR": 2.2, "SSR": 2.8, "UR": 3.4}[rarity]
-    a = ATTR_KO[attr]
-    kw = {}
-    desc = "%s 속성 공격력 %.1f배" % (a, mult)
-    if role == "balance":
-        kw["hp"] = 1.35
-        desc += " · HP 1.35배"
-    elif role == "support":
-        kw["rec"] = 1.6
-        desc += " · 회복력 1.6배"
-    else:
-        kw["atkCombo"] = {"min": 4, "mult": 1.6}
-        desc += " · 4콤보 이상 시 공격력 1.6배"
-    tail = {"attacker": "투지", "balance": "맹세", "support": "가호"}[role]
-    return L("%s의 %s" % (ep, tail), desc, atkAttr={attr: mult}, **kw)
+def _exp_leader(attr, ep, role, rarity, i):
+    """확장 로스터의 리더스킬 — 역할별 조건형을 순번과 속성으로 돌려 배치한다."""
+    kinds = LS_BY_ROLE[role]
+    kind = kinds[(i + ATTRS.index(attr)) % len(kinds)]
+    return ls_make(kind, attr, role, rarity, i, ep)
+
+
+def _exp_leader_unused(attr, ep, role, rarity):
+    return None
 
 
 def clamp_tint(t):
@@ -596,8 +924,8 @@ for _attr in ATTRS:
         UNITS.append(U(
             _uid, _names[_i], "%s의 %s" % (_ep, _noun), _attr, _rar, _role,
             _role == "support", EXP_COST[_rar] + (_i % 3), _pool[_art_i],
-            _exp_skill(_attr, _eps[0], _role, _rar, _i),
-            _exp_leader(_attr, _eps[0], _role, _rar),
+            _exp_skill(_attr, _eps[_i % 12], _role, _rar, _i),
+            _exp_leader(_attr, _eps[_i % 12], _role, _rar, _i),
             hp=1.0 + 0.02 * (_i % 5), atk=1.0 + 0.02 * ((_i * 3) % 5),
             tint=_exp_tint(_i, _art_i),
             desc="%s 계보의 %s." % (_ep, _noun)))
@@ -617,21 +945,24 @@ for _attr in ATTRS:
 # 한정 2종 — 새로 생성한 일러스트를 쓰는 최상위 수호자
 UNITS.append(U("ex_arcana", "아르카나", "성역의 창시자", "light", "UR", "support", False, 30,
                "assets/boss-descend.jpg",
-               S("창세의 빛", "수호", "최대 HP 60% 회복 + 3턴간 받는 피해 60% 감소 + 빛 12배 피해",
-                 30, [{"k": "heal", "pct": 0.6},
+               S("창세의 빛", "수호", "판 전체를 불·물·나무·빛·어둠·회복으로 변환 + 최대 HP 60% 회복 + 3턴간 받는 피해 60% 감소 + 빛 12배 피해",
+                 30, [{"k": "board", "colors": ["fire", "water", "wood", "light", "dark", "heart"]},
+                      {"k": "heal", "pct": 0.6},
                       {"k": "shield", "pct": 0.6, "turns": 3},
                       {"k": "nuke", "hits": 12.0, "attr": "light"}]),
-               L("성역의 창세", "빛 속성 공격력 3.6배 · HP 1.8배 · 회복력 2.0배",
-                 hp=1.8, atkAttr={"light": 3.6}, rec=2.0),
+               L("성역의 창세", "5속성 동시 공격 시 공격력 5.0배 · +1콤보 가산 · HP 1.8배 · 회복력 2.0배",
+                 hp=1.8, rec=2.0,
+                 conds={"atkAttrs": {"min": 5, "mult": 5.0}, "comboAdd": 1}),
                hp=1.05, desc="성역을 세운 최초의 수호자. 모든 빛의 근원."))
 UNITS.append(U("ex_nihil", "니힐", "종막의 지배자", "dark", "UR", "attacker", False, 31,
                "assets/boss-eternal.jpg",
-               S("종막 선고", "위압", "적 공격 3턴 지연 + 어둠 16배 피해 + 2턴간 어둠 공격력 2.4배",
+               S("종막 선고", "위압", "적 공격 3턴 지연 + 적 현재 HP의 25% 피해 + 어둠 16배 피해 + 2턴간 어둠 공격력 2.4배",
                  29, [{"k": "delay", "turns": 3},
+                      {"k": "gravity", "pct": 0.25},
                       {"k": "nuke", "hits": 16.0, "attr": "dark"},
                       {"k": "enhance", "attr": "dark", "mult": 2.4, "turns": 2}]),
-               L("종막의 손아귀", "어둠 속성 공격력 3.6배 · 5콤보 이상 시 공격력 3.0배",
-                 atkAttr={"dark": 3.6}, atkCombo={"min": 5, "mult": 3.0}),
+               L("종막의 손아귀", "HP 50% 이하일 때 공격력 6.0배 · 받는 피해 35% 경감",
+                 conds={"hpBelow": {"pct": 0.5, "mult": 6.0}, "shield": {"pct": 0.35}}),
                hp=1.0, atk=1.06, desc="모든 것의 끝에서 기다리는 자. 이름조차 지워졌다."))
 
 

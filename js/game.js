@@ -23,22 +23,49 @@ const ATTR_KO = { fire: "불", water: "물", wood: "나무", light: "빛", dark:
 const ATTR_HEX = { fire: "#ff5b3d", water: "#39a9ff", wood: "#49d46e", light: "#ffd44a", dark: "#a774ff", heart: "#ff7ab0" };
 const RAR_STARS = { R: 1, SR: 2, SSR: 3, UR: 4 };
 
-const GLYPH = {
-  fire: "M50 18c7 12 19 19 19 33a19 19 0 0 1-38 0c0-8 5-13 9-20 2 7 6 9 6 9 1-8 2-14 4-22z",
-  water: "M50 18c12 20 21 31 21 41a21 21 0 0 1-42 0c0-10 9-21 21-41z",
-  wood: "M27 70c0-21 15-40 47-42 2 25-11 44-36 46-5 0-11-2-11-4z",
-  light: "M50 15l7.5 21.5L80 40l-17 15.5L68 79 50 66.5 32 79l5-23.5L20 40l22.5-3.5z",
-  dark: "M63 23a27 27 0 1 0 0 54 31 31 0 0 1 0-54z",
-  heart: "M50 79C21 59 21 36 37 32c7-2 12 2 13 8 1-6 6-10 13-8 16 4 16 27-13 47z",
-};
+/* ---------- 드롭(오브) — 보석 팔레트 ----------
+   [하이라이트, 밝은톤, 중간톤, 깊은톤, 그림자, 림라이트] */
 const GRAD = {
-  fire: ["#ffe3b0", "#ff8a4f", "#dd3218", "#7c0f04"],
-  water: ["#d8f6ff", "#5fc0ff", "#1a6fd4", "#06305c"],
-  wood: ["#e6ffc8", "#79e878", "#1f9e3c", "#094316"],
-  light: ["#fffddb", "#ffe985", "#e2aa00", "#6b4a00"],
-  dark: ["#f0dcff", "#bb8bff", "#7229d6", "#2a0a55"],
-  heart: ["#ffe0ec", "#ff96c2", "#e0326e", "#6b0a2f"],
+  fire: ["#fff5df", "#ffc477", "#ff5f1f", "#c8170a", "#4a0400", "#ffd9a8"],
+  water: ["#e9fdff", "#79e7ff", "#1f9bff", "#0a50c8", "#04163f", "#a9ecff"],
+  wood: ["#f4ffe2", "#bdf76a", "#2fd45c", "#0b8c41", "#043318", "#caffa8"],
+  light: ["#fffef2", "#ffeba0", "#ffc31d", "#d18400", "#573000", "#fff6cc"],
+  dark: ["#f6ebff", "#cba8ff", "#8a3dff", "#4a12b5", "#190340", "#dcc0ff"],
+  heart: ["#fff2f8", "#ffb6d6", "#ff5199", "#cb0f57", "#4c0322", "#ffd3e6"],
 };
+
+/* 속성별 내부 문양 — 불꽃·물방울·나뭇잎·별·초승달·하트 */
+function orbGlyph(a) {
+  const S = 'stroke="#ffffff" stroke-linejoin="round" stroke-linecap="round"';
+  if (a === "fire") {
+    return `<path d="M50 14c7 13 20 21 20 36a20 20 0 0 1-40 0c0-9 5-15 10-21 1 7 5 9 7 10 0-9 1-16 3-25z" fill="url(#mg-${a})" ${S} stroke-opacity=".85" stroke-width="2.6"/>
+      <path d="M50 47c3.4 5.6 8 8.6 8 14.4a8 8 0 0 1-16 0c0-4.4 2.4-7 4.6-10 .8 3 2 4 3.4 4.4 0-3.2 0-6 1-8.8z" fill="#ffffff" fill-opacity=".78"/>`;
+  }
+  if (a === "water") {
+    return `<path d="M50 13c13 21 22 32 22 43a22 22 0 0 1-44 0c0-11 9-22 22-43z" fill="url(#mg-${a})" ${S} stroke-opacity=".85" stroke-width="2.6"/>
+      <path d="M36 53c1 8 6 13.5 13 15" fill="none" stroke="#ffffff" stroke-width="4" stroke-opacity=".58" stroke-linecap="round"/>
+      <circle cx="58" cy="39" r="3.2" fill="#ffffff" opacity=".72"/>`;
+  }
+  if (a === "wood") {
+    return `<path d="M22 74C22 44 42 20 82 18c2 32-16 56-48 58-6 0-12-2-12-2z" fill="url(#mg-${a})" ${S} stroke-opacity=".85" stroke-width="2.4"/>
+      <path d="M28 70C44 56 58 40 76 26" fill="none" stroke="#ffffff" stroke-width="3" stroke-opacity=".6"/>
+      <path d="M44 56l-3-13M57 43l-3-13M40 64l13 3M53 50l13 3" fill="none" stroke="#ffffff" stroke-width="2" stroke-opacity=".36"/>`;
+  }
+  if (a === "light") {
+    return `<path d="M50 12l7.6 21L79 36l-17 15.2L67.4 73 50 62 32.6 73 38 51.2 21 36l21.4-3z" fill="url(#mg-${a})" ${S} stroke-opacity=".9" stroke-width="2.4"/>
+      <circle cx="50" cy="43" r="7.6" fill="#ffffff" opacity=".58"/>
+      <circle cx="79" cy="23" r="2.4" fill="#ffffff" opacity=".75"/>
+      <circle cx="22" cy="30" r="1.7" fill="#ffffff" opacity=".6"/>`;
+  }
+  if (a === "dark") {
+    return `<path d="M64 15a35 35 0 1 0 0 70 39 39 0 0 1 0-70z" fill="url(#mg-${a})" ${S} stroke-opacity=".8" stroke-width="2.4"/>
+      <path d="M68 28l3.6 8.4 8.4 3.6-8.4 3.6L68 52l-3.6-8.4-8.4-3.6 8.4-3.6z" fill="#ffffff" fill-opacity=".7"/>
+      <circle cx="34" cy="60" r="1.8" fill="#ffffff" opacity=".45"/>`;
+  }
+  return `<path d="M50 80C20 60 20 36 37 31c8-2 13 3 13 9 1-6 6-11 14-9 17 5 17 29-14 49z" fill="url(#mg-${a})" ${S} stroke-opacity=".85" stroke-width="2.6"/>
+    <path d="M36 41c3.4-3.4 8-3 10 1.4" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-opacity=".68"/>
+    <circle cx="66" cy="35" r="2.4" fill="#ffffff" opacity=".55"/>`;
+}
 
 /* ------------------------------ master / profile ------------------------------ */
 const M = {
@@ -62,23 +89,34 @@ let ready = false;
 /* ------------------------------ svg bits ------------------------------ */
 function buildDefs() {
   $("#orb-defs").innerHTML = ATTR_ORDER.map((a) => {
-    const [h, m, b, d] = GRAD[a];
-    return `<radialGradient id="g-${a}" cx="34%" cy="26%" r="82%">
-      <stop offset="0%" stop-color="${h}"/><stop offset="32%" stop-color="${m}"/>
-      <stop offset="72%" stop-color="${b}"/><stop offset="100%" stop-color="${d}"/>
+    const [h, l, m, b, d, rim] = GRAD[a];
+    return `<radialGradient id="g-${a}" cx="33%" cy="23%" r="92%">
+      <stop offset="0%" stop-color="${h}"/><stop offset="24%" stop-color="${l}"/>
+      <stop offset="56%" stop-color="${m}"/><stop offset="84%" stop-color="${b}"/>
+      <stop offset="100%" stop-color="${d}"/>
     </radialGradient>
-    <radialGradient id="core-${a}" cx="50%" cy="44%" r="58%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity=".85"/>
-      <stop offset="45%" stop-color="${h}" stop-opacity=".55"/>
-      <stop offset="100%" stop-color="${b}" stop-opacity="0"/>
+    <radialGradient id="core-${a}" cx="50%" cy="42%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity=".34"/>
+      <stop offset="42%" stop-color="${l}" stop-opacity=".28"/>
+      <stop offset="100%" stop-color="${m}" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="glow-${a}" cx="50%" cy="50%" r="50%">
-      <stop offset="55%" stop-color="${m}" stop-opacity=".55"/>
-      <stop offset="82%" stop-color="${b}" stop-opacity=".22"/>
-      <stop offset="100%" stop-color="${b}" stop-opacity="0"/>
+      <stop offset="58%" stop-color="${l}" stop-opacity=".45"/>
+      <stop offset="86%" stop-color="${m}" stop-opacity=".2"/>
+      <stop offset="100%" stop-color="${m}" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="mg-${a}" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="${h}"/><stop offset="55%" stop-color="${m}"/>
+    <linearGradient id="mg-${a}" x1="0" y1="0" x2=".9" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity=".98"/>
+      <stop offset="26%" stop-color="${h}"/>
+      <stop offset="64%" stop-color="${l}"/>
+      <stop offset="100%" stop-color="${m}"/>
+    </linearGradient>
+    <filter id="gs" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="2" stdDeviation="1.3" flood-color="#000000" flood-opacity=".38"/>
+    </filter>
+    <linearGradient id="rim-${a}" x1=".14" y1="0" x2=".86" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity=".95"/>
+      <stop offset="42%" stop-color="${rim}"/>
       <stop offset="100%" stop-color="${b}"/>
     </linearGradient>`;
   }).join("") + `
@@ -107,28 +145,36 @@ function lootSVG(kind) {
   </svg>`;
 }
 
-/** 다층 패싯 · 유리 반사 · 룬 각인을 가진 드롭(오브) */
+/** 다층 패싯 · 유리 반사 · 림라이트 · 내부 코어 발광을 가진 보석 드롭 */
 function orbSVG(a) {
-  const glyph = `<g transform="translate(50 50) scale(.44) translate(-50 -50)">
-      <path d="${GLYPH[a]}" fill="url(#mg-${a})" opacity=".92"/>
-      <path d="${GLYPH[a]}" fill="none" stroke="#ffffff" stroke-width="3.4" opacity=".8"/>
-    </g>`;
-  return `<svg viewBox="0 0 100 100" aria-hidden="true">
-    <circle cx="50" cy="51" r="48" fill="url(#glow-${a})"/>
-    <circle cx="50" cy="50" r="40" fill="url(#g-${a})" stroke="#1a1206" stroke-opacity=".28" stroke-width="1.4"/>
-    <g opacity=".9">
-      <path d="M50 10 L72 24 L79 50 L50 90 L21 50 L28 24 Z" fill="none" stroke="#ffffff" stroke-opacity=".34" stroke-width="1.3"/>
-      <path d="M28 24 L72 76 M72 24 L28 76 M50 10 L50 90 M21 50 L79 50" stroke="#ffffff" stroke-opacity=".13" stroke-width="1"/>
-      <path d="M50 10 L72 24 L50 43 L28 24 Z" fill="#ffffff" fill-opacity=".2"/>
-      <path d="M21 50 L50 43 L50 90 Z" fill="#000000" fill-opacity=".13"/>
+  return `<svg viewBox="0 0 100 100" class="orb-svg" aria-hidden="true">
+    <circle cx="50" cy="50" r="47" fill="url(#glow-${a})"/>
+    <circle cx="50" cy="50" r="40.5" fill="url(#g-${a})"/>
+    <g>
+      <path d="M50 9.5 L78.6 25.4 L50 50 Z" fill="#ffffff" fill-opacity=".22"/>
+      <path d="M78.6 25.4 L90.5 50 L50 50 Z" fill="#ffffff" fill-opacity=".08"/>
+      <path d="M90.5 50 L78.6 74.6 L50 50 Z" fill="#000000" fill-opacity=".1"/>
+      <path d="M78.6 74.6 L50 90.5 L50 50 Z" fill="#000000" fill-opacity=".16"/>
+      <path d="M50 90.5 L21.4 74.6 L50 50 Z" fill="#000000" fill-opacity=".22"/>
+      <path d="M21.4 74.6 L9.5 50 L50 50 Z" fill="#000000" fill-opacity=".14"/>
+      <path d="M9.5 50 L21.4 25.4 L50 50 Z" fill="#ffffff" fill-opacity=".07"/>
+      <path d="M21.4 25.4 L50 9.5 L50 50 Z" fill="#ffffff" fill-opacity=".15"/>
     </g>
-    <circle cx="50" cy="48" r="26" fill="url(#core-${a})"/>
-    ${glyph}
-    <ellipse cx="35" cy="26" rx="16" ry="8.5" fill="#ffffff" opacity=".55" transform="rotate(-28 35 26)"/>
-    <ellipse cx="35" cy="26" rx="8" ry="4" fill="#ffffff" opacity=".85" transform="rotate(-28 35 26)"/>
-    <ellipse cx="64" cy="75" rx="10" ry="4.4" fill="#ffffff" opacity=".16" transform="rotate(-22 64 75)"/>
-    <circle cx="50" cy="50" r="40" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.5"/>
-    <circle cx="50" cy="50" r="42" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="3"/>
+    <g fill="none" stroke="#ffffff" stroke-opacity=".15" stroke-width=".9">
+      <path d="M50 9.5 L78.6 25.4 L90.5 50 L78.6 74.6 L50 90.5 L21.4 74.6 L9.5 50 L21.4 25.4 Z"/>
+      <path d="M50 9.5 L50 90.5 M9.5 50 L90.5 50 M21.4 25.4 L78.6 74.6 M78.6 25.4 L21.4 74.6"/>
+    </g>
+    <circle cx="50" cy="46" r="27" fill="url(#core-${a})"/>
+    <g transform="translate(50 50) scale(.44) translate(-50 -50)" filter="url(#gs)">${orbGlyph(a)}</g>
+    <circle cx="50" cy="50" r="40.2" fill="none" stroke="#000000" stroke-opacity=".28" stroke-width="1.6"/>
+    <circle cx="50" cy="50" r="39.4" fill="none" stroke="url(#rim-${a})" stroke-width="2.4" stroke-opacity=".8"/>
+    <path d="M15.5 34 A40 40 0 0 1 62 11.5" fill="none" stroke="#ffffff" stroke-opacity=".66" stroke-width="2.2" stroke-linecap="round"/>
+    <ellipse cx="33" cy="25" rx="12.5" ry="6.2" fill="#ffffff" opacity=".34" transform="rotate(-30 33 25)"/>
+    <ellipse cx="32" cy="24.4" rx="5.6" ry="2.7" fill="#ffffff" opacity=".92" transform="rotate(-30 32 24.4)"/>
+    <circle cx="42" cy="35" r="1.4" fill="#ffffff" opacity=".6"/>
+    <path d="M71 21l1.4 4.2 4.2 1.4-4.2 1.4L71 32.2l-1.4-4.2-4.2-1.4 4.2-1.4z" fill="#ffffff" opacity=".7"/>
+    <circle cx="66.5" cy="70" r="2.6" fill="#ffffff" opacity=".22"/>
+    <path d="M24 73 A33 33 0 0 0 76 73" fill="none" stroke="#ffffff" stroke-opacity=".16" stroke-width="3" stroke-linecap="round"/>
   </svg>`;
 }
 
@@ -819,6 +865,7 @@ const B = {
   leader: null, buffs: [], shield: null, token: null, moveMs: BASE_MOVE_MS,
   wavesCleared: 0, combo: 0, lockAt: 0, lastPath: null, shuffling: false,
   plan: { items: [] }, volley: [], pending: [], loot: { egg: 0, box: 0 }, lootFly: 0,
+  skillUsed: false, turnStats: null, lsMult: 1, lsShield: 0, moveBonus: null, comboBonus: null,
 };
 let cells = [];
 const boardEl = $("#board");
@@ -1038,9 +1085,75 @@ function condMult(comboIdx, attrCount) {
   if (L.atkAttrs && attrCount >= L.atkAttrs.min) m *= L.atkAttrs.mult;
   return m;
 }
-function buffMult(attr) {
-  return B.buffs.filter((b) => b.attr === attr).reduce((s, b) => s * b.mult, 1);
+
+/* ---------- 리더스킬 조건 판정 ----------
+   턴이 끝난 시점의 판 상태(콤보 수·동시 공격 속성·최대 연결 길이·속성별 매치 수·
+   HP 비율·스킬 사용 여부)로 배율·피해 경감·고정 추가타를 한 번에 계산한다. */
+function emptyTurnStats() {
+  return { combos: 0, attrs: new Set(), heart: false, maxLink: {}, attrMatches: {},
+           heartMax: 0, skillUsed: false };
 }
+function _bestTier(tiers, value, key) {
+  let best = 0;
+  (tiers || []).forEach((t) => { if (value >= t[key] && t.mult > best) best = t.mult; });
+  return best;
+}
+function evalLeader(st) {
+  const L = B.leader || {};
+  const s = st || emptyTurnStats();
+  const combos = s.combos || 0;
+  const hpPct = B.teamMax ? B.teamHp / B.teamMax : 1;
+  const res = { mult: 1, shield: 0, flat: 0, hit: 0 };
+  const add = (m) => { if (m && m > 1.0001) { res.mult *= m; res.hit++; } };
+  add(L.atkAll || 1);
+  Object.values(L.atkAttr || {}).forEach(add);
+  if (L.comboRamp) {
+    const r = L.comboRamp;
+    if (combos >= r.min) add(Math.min(r.cap, r.base + r.step * (combos - r.min)));
+  }
+  if (L.atkCombo && combos >= L.atkCombo.min) add(L.atkCombo.mult);
+  if (L.atkAttrs) {
+    const n = (s.attrs ? s.attrs.size : 0) + (L.atkAttrs.heart && s.heart ? 1 : 0);
+    if (n >= L.atkAttrs.min) add(L.atkAttrs.mult);
+  }
+  (L.attrSets || []).forEach((v) => {
+    const ok = (v.attrs || []).every((a) => (a === "heart" ? s.heart : (s.attrs && s.attrs.has(a))));
+    if (!ok) return;
+    add(v.mult);
+    if (v.shield) res.shield = Math.max(res.shield, v.shield);
+  });
+  if (L.link) {
+    const sizes = L.link.attr
+      ? [(s.maxLink || {})[L.link.attr] || 0]
+      : Object.values(s.maxLink || {});
+    const best = sizes.length ? Math.max.apply(null, sizes) : 0;
+    const m = _bestTier(L.link.tiers, best, "size");
+    if (m) { add(m); if (L.flatAdd) res.flat += L.flatAdd; }
+  } else if (L.flatAdd) {
+    res.flat = Math.max(res.flat, L.flatAdd);
+  }
+  if (L.attrCombo) {
+    const c = (s.attrMatches || {})[L.attrCombo.attr] || 0;
+    const m = _bestTier(L.attrCombo.tiers, c, "min");
+    if (m) add(m);
+  }
+  if (L.hpAbove && hpPct >= L.hpAbove.pct) {
+    add(L.hpAbove.mult);
+    if (L.hpAbove.shield) res.shield = Math.max(res.shield, L.hpAbove.shield);
+  }
+  if (L.hpBelow && hpPct <= L.hpBelow.pct) {
+    add(L.hpBelow.mult);
+    if (L.hpBelow.shield) res.shield = Math.max(res.shield, L.hpBelow.shield);
+  }
+  if (L.skillTurn && s.skillUsed) add(L.skillTurn.mult);
+  if (L.shield && L.shield.pct) res.shield = Math.max(res.shield, L.shield.pct);
+  return res;
+}
+function buffMult(attr) {
+  return B.buffs.filter((b) => b.attr === attr || b.attr === "all")
+    .reduce((s, b) => s * b.mult, 1);
+}
+function attrLabel(a) { return ATTR_KO[a] || "모든 속성"; }
 function aliveUnits() { return B.units.filter((u) => u.alive); }
 function comboMult(n) { return 1 + COMBO_STEP * (Math.max(1, n) - 1); }
 
@@ -1326,20 +1439,16 @@ function twoTargets() {
   return second ? [first.idx, second.idx] : [first.idx];
 }
 
-/** 콤보 1단계의 매치들을 데미지 계획으로 바꾼다. (HP는 아직 깎지 않는다) */
+/** 콤보 1단계의 매치들을 "기본 피해"로 바꿔 모은다. (콤보·리더 배율은 연쇄가 끝난 뒤 한 번에)**/
 function planDamage(groups, comboIdx) {
-  const cm = comboMult(comboIdx);
-  const attrCount = new Set(groups.map((g) => g.a).filter((a) => a !== "heart")).size;
-  const cond = condMult(comboIdx, attrCount);
-  let heal = 0, allHit = false, strong = 0, critical = 0;
+  let healBase = 0, allHit = false, strong = 0;
 
   groups.forEach((g) => {
     const n = g.cells.length;
     const om = orbMult(n);
     if (g.a === "heart") {
-      const L = B.leader || {};
       const base = B.units.reduce((s, u) => s + (u.alive ? (u.recEff || u.rec) * healBoost(u) : 0), 0);
-      heal += base * om * cm * (L.rec || 1) * 0.85;
+      healBase += base * om * 0.85;
       return;
     }
     const all5 = n >= 5;
@@ -1348,7 +1457,7 @@ function planDamage(groups, comboIdx) {
     if (twin4) strong++;
     B.units.forEach((u, ui) => {
       if (!u.alive || u.attr !== g.a) return;
-      let amt = u.atkEff * om * cm * buffMult(g.a) * cond;
+      let amt = u.atkEff * om * buffMult(g.a) * 1.35;
       let targets = [];
       let twin = false;
       if (all5) {
@@ -1362,13 +1471,10 @@ function planDamage(groups, comboIdx) {
         targets = t ? [t.idx] : [];
       }
       if (!targets.length) return;
-      amt = amt * 1.35;
-      addCardDmg(ui, amt);
-      B.volley.push({ u: ui, attr: g.a, amount: amt, targets, all: all5, twin });
+      B.volley.push({ u: ui, attr: g.a, base: amt, amount: amt, targets, all: all5, twin });
     });
   });
-  if (strong) critical = strong;
-  return { heal, allHit, strong: critical };
+  return { healBase, allHit, strong };
 }
 
 function projLaunch(from, to, attr, kind) {
@@ -1448,8 +1554,10 @@ function showStrong(n) {
 
 /** 연쇄가 끊길 때까지 매치 → 누적 → 낙하 → 재판정을 반복한다. */
 async function resolveBoard() {
-  let combo = 0, guard = 0, heal = 0, anyAll = false;
+  let combo = 0, guard = 0, healBase = 0, anyAll = false;
   const matched = new Set();
+  const st = emptyTurnStats();
+  st.skillUsed = !!B.skillUsed;
   B.volley = [];
   B.pending = B.units.map(() => 0);
   while (guard++ < MAX_CHAIN) {
@@ -1459,8 +1567,18 @@ async function resolveBoard() {
     for (const g of groups) {
       combo++;
       showCombo(combo);
+      const n = g.cells.length;
+      if (g.a === "heart") {
+        st.heart = true;
+        st.heartMax = Math.max(st.heartMax, n);
+      } else {
+        st.attrs.add(g.a);
+        st.attrMatches[g.a] = (st.attrMatches[g.a] || 0) + 1;
+        st.maxLink[g.a] = Math.max(st.maxLink[g.a] || 0, n);
+      }
+      st.combos = combo;
       const plan = planDamage([g], combo);
-      heal += plan.heal;
+      healBase += plan.healBase;
       if (plan.allHit && !anyAll) { anyAll = true; showAllAttack(); }
       else if (plan.strong) showStrong(plan.strong);
       await popGroups([g], groups.length > 1 ? 150 : 220);
@@ -1469,9 +1587,22 @@ async function resolveBoard() {
     await sleep(30);
   }
   if (combo > 0) {
+    const L = B.leader || {};
+    const bonus = (B.comboBonus && B.comboBonus.turns > 0) ? B.comboBonus.n : 0;
+    st.combos = combo + bonus + (L.comboAdd || 0);
+    const ls = evalLeader(st);
+    const cm = comboMult(st.combos);
+    const mult = cm * ls.mult;
+    B.turnStats = st;
+    B.lsMult = ls.mult;
+    B.lsShield = ls.shield || 0;
+    const heal = healBase * cm * (L.rec || 1);
     await sleep(110);
+    if (ls.mult > 1.001) showLeaderBurst(ls);
+    B.volley.forEach((v) => { v.amount = v.base * mult; addCardDmg(v.u, v.amount); });
     if (heal > 0) applyHeal(heal);
     await fireVolley(B.volley);
+    if (ls.flat > 0) await flatStrike(ls.flat);
     chargeTurn(matched);
     if (B.volley.some((v) => v.all)) showAllAttackDone();
   }
@@ -1479,9 +1610,37 @@ async function resolveBoard() {
   B.volley = [];
   B.pending = B.units.map(() => 0);
   setTimeout(clearComboMeter, combo > 0 ? 1500 : 0);
+  updateBattleHud();
   return combo;
 }
 function showAllAttackDone() { /* 전체공격 배지 유지용 */ }
+
+/** 리더스킬 발동 배율을 화면에 크게 보여준다. */
+function showLeaderBurst(ls) {
+  const el = $("#ls-burst");
+  if (!el) return;
+  const name = (B.leader || {}).name || "";
+  el.innerHTML = `<b>LS ×${ls.mult.toFixed(2)}</b><span>${esc(name)}</span>`;
+  el.classList.remove("show");
+  void el.offsetWidth;
+  el.classList.add("show");
+  clearTimeout(showLeaderBurst._t);
+  showLeaderBurst._t = setTimeout(() => el.classList.remove("show"), 1150);
+}
+
+/** 리더스킬 고정 추가타 — 방어력을 무시한 고정 피해. */
+async function flatStrike(dmg) {
+  const list = aliveEnemies();
+  if (!list.length) return;
+  showMsg(`리더스킬 고정 데미지 ${fmt(dmg)}`);
+  for (const e of list) {
+    if (!e.alive) continue;
+    const an = enemyAnchor(e.idx);
+    popup(fmt(dmg), "#ffe08a", an.x, an.y, 20, { cls: "plus", t: "고정" });
+    hitEnemy(e, dmg, "light", { t: "고정", cls: "plus" });
+    await sleep(90);
+  }
+}
 
 /** 스킬 게이지는 '콤보가 난 턴'마다 1, 자기 속성 매치면 +1. */
 function chargeTurn(matched) {
@@ -1636,6 +1795,8 @@ async function finishMove(timeout, path) {
 /* ---------- 턴 ---------- */
 async function endTurn() {
   B.turns++;
+  /* 직전에 깎은 판의 조건으로 리더스킬 방어(피해 경감)를 판정한다 — 이어지는 적 공격에 적용. */
+  B.lsShield = B.leader ? (evalLeader(B.turnStats).shield || 0) : 0;
   const alive = aliveEnemies();
   const attackers = [];
   alive.forEach((e) => {
@@ -1659,12 +1820,25 @@ async function endTurn() {
     B.shield.turns--;
     if (B.shield.turns <= 0) B.shield = null;
   }
+  if (B.moveBonus) {
+    B.moveBonus.turns--;
+    if (B.moveBonus.turns <= 0) {
+      B.moveBonus = null;
+      B.moveMs = BASE_MOVE_MS + ((B.leader || {}).moveBonus || 0) * 1000;
+    }
+  }
+  if (B.comboBonus) {
+    B.comboBonus.turns--;
+    if (B.comboBonus.turns <= 0) B.comboBonus = null;
+  }
+  B.skillUsed = false;
   updateBattleHud();
 }
 async function enemyAttack(e, pre) {
   if (!e || !e.alive) return;
   let dmg = Math.round(e.atk * (0.9 + Math.random() * 0.25) * (1 + (e.rage || 0) * (e.rageN || 0)));
-  if (B.shield) dmg = Math.round(dmg * (1 - B.shield.pct));
+  const red = 1 - (1 - (B.shield ? B.shield.pct : 0)) * (1 - (B.lsShield || 0));
+  if (red > 0) dmg = Math.max(1, Math.round(dmg * (1 - red)));
   B.teamHp = Math.max(0, B.teamHp - dmg);
   if (!pre) { e.turnLeft = e.every; e.rageN = (e.rageN || 0) + 1; }
   stageEl.classList.add("hit");
@@ -1728,16 +1902,19 @@ async function useSkill(i) {
         showMsg(`피해 ${Math.round(fx.pct * 100)}% 경감 (${fx.turns}턴)`);
       } else if (fx.k === "enhance") {
         B.buffs.push({ attr: fx.attr, mult: fx.mult, turns: fx.turns });
-        showMsg(`${ATTR_KO[fx.attr]} 공격력 ${fx.mult}배 (${fx.turns}턴)`);
+        showMsg(`${attrLabel(fx.attr)} 공격력 ${fx.mult}배 (${fx.turns}턴)`);
       } else if (fx.k === "delay") {
-        const t = targetEnemy();
-        if (t) {
-          t.turnLeft += fx.turns;
-          paintEnemies();
-          showMsg(`${t.name}의 공격 ${fx.turns}턴 지연`);
-        } else {
+        const list = fx.all ? aliveEnemies() : (targetEnemy() ? [targetEnemy()] : []);
+        if (!list.length) {
           showMsg("지연시킬 적이 없습니다");
+        } else {
+          list.forEach((t) => { t.turnLeft += fx.turns; });
+          paintEnemies();
+          showMsg(fx.all
+            ? `적 전체의 공격 ${fx.turns}턴 지연`
+            : `${list[0].name}의 공격 ${fx.turns}턴 지연`);
         }
+        await sleep(160);
       } else if (fx.k === "convert" || fx.k === "make") {
         const from = fx.k === "convert" ? (fx.from || []) : null;
         const to = fx.k === "convert" ? fx.to : fx.attr;
@@ -1746,7 +1923,8 @@ async function useSkill(i) {
           if (!o) return;
           if (from ? from.includes(o.a) : o.a !== to) pool.push(idx);
         });
-        for (let k = 0; k < fx.count && pool.length; k++) {
+        const want = fx.all ? pool.length : Math.min(fx.count || 0, pool.length);
+        for (let k = 0; k < want && pool.length; k++) {
           const pick = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
           const old = cells[pick];
           if (old) old.el.classList.add("pop");
@@ -1756,10 +1934,65 @@ async function useSkill(i) {
           if (old) setTimeout(() => old.el.remove(), 280);
         }
         await sleep(230);
+      } else if (fx.k === "board") {
+        /* 판 전체 변환(진) — 지정한 색을 고르게 깔어 판을 새로 짠다. */
+        const colors = (fx.colors && fx.colors.length) ? fx.colors : ["fire"];
+        const idxs = [];
+        cells.forEach((o, i) => { if (o) idxs.push(i); });
+        for (let k = idxs.length - 1; k > 0; k--) {
+          const j = Math.floor(Math.random() * (k + 1));
+          const t = idxs[k]; idxs[k] = idxs[j]; idxs[j] = t;
+        }
+        idxs.forEach((idx, k) => {
+          const to = colors[k % colors.length];
+          const old = cells[idx];
+          if (old) old.el.classList.add("pop");
+          const o = makeOrb(to, idx % COLS, Math.floor(idx / COLS));
+          cells[idx] = o;
+          boardEl.appendChild(o.el);
+          if (old) setTimeout(() => old.el.remove(), 300);
+        });
+        boardEl.classList.add("all-flash");
+        setTimeout(() => boardEl.classList.remove("all-flash"), 420);
+        showMsg("판 전체 변환!");
+        await sleep(360);
+      } else if (fx.k === "gravity") {
+        /* 그라비티 — 적 "현재 HP"의 일정 비율을 깎는다(방어 무시). */
+        const list = fx.all === false ? skillTargets(targetEnemy()) : aliveEnemies();
+        list.forEach((e) => {
+          if (!e.alive) return;
+          const dmg = Math.max(1, Math.round(e.hp * fx.pct));
+          const an = enemyAnchor(e.idx);
+          popup(fmt(dmg), "#ff9ad4", an.x, an.y, 20, { t: "비율" });
+          hitEnemy(e, dmg, e.attr, { t: "비율" });
+        });
+        showMsg(`적 현재 HP ${Math.round(fx.pct * 100)}% 피해`);
+        await sleep(180);
+      } else if (fx.k === "fixed") {
+        /* 고정 데미지 — 방어력을 무시한 정해진 피해. */
+        const list = fx.all === false ? skillTargets(targetEnemy()) : aliveEnemies();
+        list.forEach((e) => {
+          if (!e.alive) return;
+          const an = enemyAnchor(e.idx);
+          popup(fmt(fx.dmg), "#ffe08a", an.x, an.y, 20, { cls: "plus", t: "고정" });
+          hitEnemy(e, fx.dmg, e.attr, { t: "고정", cls: "plus" });
+        });
+        showMsg(`고정 데미지 ${fmt(fx.dmg)}`);
+        await sleep(180);
+      } else if (fx.k === "moveUp") {
+        B.moveBonus = { sec: fx.sec, turns: fx.turns };
+        B.moveMs = BASE_MOVE_MS + (((B.leader || {}).moveBonus) || 0) * 1000 + fx.sec * 1000;
+        showMsg(`드롭 조작시간 +${fx.sec}초 (${fx.turns}턴)`);
+        await sleep(140);
+      } else if (fx.k === "comboUp") {
+        B.comboBonus = { n: fx.n, turns: fx.turns };
+        showMsg(`+${fx.n} 콤보 (${fx.turns}턴)`);
+        await sleep(140);
       }
     }
     updateBattleHud();
     await sleep(160);
+    B.skillUsed = true;      // '스킬 사용 턴 공격력 상승' 리더스킬 판정용
     await resolveBoard();
     if (!aliveEnemies().length) await afterWaveDown();
   } catch (err) {
@@ -1830,8 +2063,12 @@ function updateBattleHud() {
     c.classList.toggle("dead", !u.alive);
   });
   const buffs = [];
-  B.buffs.forEach((b) => buffs.push(`<span class="buff-chip enh">${ATTR_KO[b.attr]} ×${b.mult} (${b.turns})</span>`));
+  B.buffs.forEach((b) => buffs.push(`<span class="buff-chip enh">${attrLabel(b.attr)} ×${b.mult} (${b.turns})</span>`));
   if (B.shield) buffs.push(`<span class="buff-chip shield">방패 ${Math.round(B.shield.pct * 100)}% (${B.shield.turns})</span>`);
+  if (B.lsShield > 0) buffs.push(`<span class="buff-chip shield">LS 경감 ${Math.round(B.lsShield * 100)}%</span>`);
+  if (B.lsMult > 1.001) buffs.push(`<span class="buff-chip enh">LS ×${B.lsMult.toFixed(2)}</span>`);
+  if (B.moveBonus) buffs.push(`<span class="buff-chip enh">조작 +${B.moveBonus.sec}s (${B.moveBonus.turns})</span>`);
+  if (B.comboBonus) buffs.push(`<span class="buff-chip enh">+${B.comboBonus.n}콤보 (${B.comboBonus.turns})</span>`);
   const strip = $("#buff-strip");
   if (strip) strip.innerHTML = buffs.join("");
   paintEnemies();
@@ -1851,6 +2088,8 @@ function startBattle(r) {
   B.active = true; B.over = false; B.busy = false; B.resolving = false;
   B.turns = 0; B.maxCombo = 0; B.orbs = 0; B.dmg = 0;
   B.buffs = []; B.shield = null; B.moveStart = 0; B.drag = null;
+  B.skillUsed = false; B.turnStats = null; B.lsMult = 1; B.lsShield = 0;
+  B.moveBonus = null; B.comboBonus = null;
   B.leader = r.leader || null;
   B.token = r.token;
   B.wavesCleared = 0;
@@ -1877,7 +2116,7 @@ function startBattle(r) {
   $("#stage-img").alt = s.name;
   $("#stage-cap").textContent = `${M.dmap[s.dungeon].name} · ${s.floor}층 · ${s.name}`;
   $("#leader-chip").innerHTML = B.leader
-    ? `<b>LEADER ${esc(B.leader.name)}</b><span>${esc(B.leader.desc)}</span>${leaderBadges()}`
+    ? `<b>LEADER <span class="lc-name">${esc(B.leader.name)}</span></b><span>${esc(B.leader.desc)}</span>${leaderBadges()}`
     : "";
   fxEl.innerHTML = "";
 
@@ -1922,20 +2161,29 @@ function startBattle(r) {
 function leaderBadges() {
   const L = B.leader || {};
   const out = [];
-  Object.entries(L.atkAttr || {}).forEach(([a, v]) => out.push(`<i class="lb-chip">${ATTR_KO[a]} ${v}x</i>`));
-  if (L.atkAll && L.atkAll !== 1) out.push(`<i class="lb-chip">전체 ${L.atkAll}x</i>`);
-  if (L.atkCombo) out.push(`<i class="lb-chip">${L.atkCombo.min}콤보 ${L.atkCombo.mult}x</i>`);
-  if (L.atkAttrs) out.push(`<i class="lb-chip">${L.atkAttrs.min}속성 ${L.atkAttrs.mult}x</i>`);
-  if (L.hp && L.hp !== 1) out.push(`<i class="lb-chip">HP ${L.hp}x</i>`);
-  if (L.rec && L.rec !== 1) out.push(`<i class="lb-chip">회복 ${L.rec}x</i>`);
-  if (L.moveBonus) out.push(`<i class="lb-chip">조작 +${L.moveBonus}s</i>`);
+  Object.entries(L.atkAttr || {}).forEach(([a, v]) => out.push(`${ATTR_KO[a]} ${v}x`));
+  if (L.atkAll && L.atkAll > 1) out.push(`전체 ${L.atkAll}x`);
+  if (L.comboRamp) out.push(`콤보 ${L.comboRamp.min}+`);
+  if (L.atkCombo) out.push(`${L.atkCombo.min}콤보+`);
+  if (L.atkAttrs) out.push(`${L.atkAttrs.min}속성+`);
+  if (L.attrSets) out.push(`지정 ${L.attrSets.length}조합`);
+  if (L.link) out.push(L.link.attr ? `${ATTR_KO[L.link.attr]} 연결` : "연결");
+  if (L.attrCombo) out.push(`${ATTR_KO[L.attrCombo.attr]} 다콤보`);
+  if (L.hpAbove) out.push(`HP ${Math.round(L.hpAbove.pct * 100)}%+`);
+  if (L.hpBelow) out.push(`HP ${Math.round(L.hpBelow.pct * 100)}%-`);
+  if (L.skillTurn) out.push("스킬 턴");
+  if (L.shield) out.push(`경감 ${Math.round(L.shield.pct * 100)}%`);
+  if (L.hp && L.hp !== 1) out.push(`HP ${L.hp}x`);
+  if (L.rec && L.rec !== 1) out.push(`회복 ${L.rec}x`);
+  if (L.moveBonus) out.push(`조작 +${L.moveBonus}s`);
+  const chips = out.slice(0, 2).map((t) => `<i class="lb-chip">${esc(t)}</i>`).join("");
   const awake = [];
   B.units.forEach((u) => {
     if (!u.passive) return;
     const tag = u.passive.k === "twin" ? "2체 공격" : u.passive.k === "skill" ? "스킬 부스트" : "회복 강화";
     if (!awake.includes(tag)) awake.push(tag);
   });
-  return `<span class="lb-wrap">${out.slice(0, 2).join("")}${awake.slice(0, 1).map((t) => `<i class="lb-chip awake">${t}</i>`).join("")}</span>`;
+  return `<span class="lb-wrap">${chips}${awake.slice(0, 1).map((t) => `<i class="lb-chip awake">${t}</i>`).join("")}</span>`;
 }
 
 async function preemptiveStrike() {
@@ -4228,6 +4476,7 @@ window.__ARCANA__ = {
   openRateInfo, openArtViewer, closeArtViewer, openUnitDetail, openNoticePopup, renderDex, noticeHideKey: NOTICE_HIDE_KEY,
   go,
   findMatches, resolveBoard, affinity, useSkill, leaderAtk, chargeTurn, planDamage, condMult,
+  evalLeader, emptyTurnStats, showLeaderBurst, flatStrike,
   preemptiveStrike, nextStageInfo, paintLoot,
   toast, openUnitDetail, confirmEvo, renderEvo, closeModal, openModal, showPull, hydrateUnits,
   setBoard(list) {

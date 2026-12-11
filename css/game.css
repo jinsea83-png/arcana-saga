@@ -1883,3 +1883,24 @@ html.no-fx *, html.no-fx *::before, html.no-fx *::after{
 .loot-fly .loot-ico{width:22px;height:22px;}
 .loot-pop .loot-ico{width:20px;height:20px;}
 .drop-chip.foe-drop{border-color:#b8862e66;background:#fff6e0;color:#6b5326;}
+
+/* ---------- 리더스킬 발동 배율 (LS ×6.25) ---------- */
+.ls-burst{
+  position:absolute;left:50%;top:20%;z-index:8;pointer-events:none;opacity:0;
+  transform:translate(-50%,-50%);text-align:center;white-space:nowrap;
+}
+.ls-burst b{
+  display:block;font-family:"Black Han Sans",sans-serif;font-size:26px;letter-spacing:.04em;
+  color:#9ff1ff;text-shadow:0 0 18px #22d3ff,0 2px 0 #073b52,0 0 38px #22d3ffcc;
+}
+.ls-burst span{
+  display:block;font-size:9.5px;font-weight:800;letter-spacing:.16em;color:#c9f4ff;
+  text-shadow:0 1px 2px #03222e;
+}
+.ls-burst.show{animation:lsIn 1.15s ease-out;}
+@keyframes lsIn{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.55);}
+  14%{opacity:1;transform:translate(-50%,-50%) scale(1.18);}
+  58%{opacity:1;transform:translate(-50%,-52%) scale(1);}
+  100%{opacity:0;transform:translate(-50%,-64%) scale(1);}
+}
