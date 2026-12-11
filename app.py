@@ -888,8 +888,6 @@ def _exp_leader(attr, ep, role, rarity, i):
     return ls_make(kind, attr, role, rarity, i, ep)
 
 
-def _exp_leader_unused(attr, ep, role, rarity):
-    return None
 
 
 def clamp_tint(t):

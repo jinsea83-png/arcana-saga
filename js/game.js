@@ -1085,7 +1085,6 @@ function condMult(comboIdx, attrCount) {
   if (L.atkAttrs && attrCount >= L.atkAttrs.min) m *= L.atkAttrs.mult;
   return m;
 }
-
 /* ---------- 리더스킬 조건 판정 ----------
    턴이 끝난 시점의 판 상태(콤보 수·동시 공격 속성·최대 연결 길이·속성별 매치 수·
    HP 비율·스킬 사용 여부)로 배율·피해 경감·고정 추가타를 한 번에 계산한다. */
@@ -2001,6 +2000,7 @@ async function useSkill(i) {
   } finally {
     B.busy = false;
     B.lockAt = 0;
+    B.skillUsed = false;      // '스킬 사용 턴' 판정은 이 판 해소까지만
     updateBattleHud();
     ensurePlayable();
   }
