@@ -581,8 +581,13 @@ def FOE(uid, name, title, attr, rarity, role, art, cost, skill_name, hits,
     _FOE_SEQ[0] += 1
     if leader is None:
         if rarity == "R":
-            leader = L(name + "의 위세", "%s 속성 공격력 %.1f배" % (ATTR_KO[attr], leader_mult),
-                       atkAttr={attr: leader_mult})
+            kinds = ["single", "attr_set2", "link", "attr_combo"]
+            kind = kinds[(_FOE_SEQ[0] + ATTRS.index(attr)) % len(kinds)]
+            if kind == "single":
+                leader = L(name + "의 위세", "%s 속성 공격력 %.1f배" % (ATTR_KO[attr], leader_mult),
+                           atkAttr={attr: leader_mult})
+            else:
+                leader = ls_make(kind, attr, role, rarity, _FOE_SEQ[0], name)
         else:
             kinds = ["attr_combo", "link", "combo", "attr_set", "attr_set2",
                      "base_combo", "hp_below"]
