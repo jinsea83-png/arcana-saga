@@ -773,3 +773,11 @@ html.no-fx .lb-fx,html.no-fx .lb-fx *{animation:none !important;}
   filter:drop-shadow(0 0 9px #ffffffdd) drop-shadow(0 2px 4px #00000099) brightness(1.14) saturate(1.2);
 }
 .orb.sel .orb-in{transform:scale(1.07);}
+
+/* 리더스킬 설명이 길어졌으므로 파티 화면 패널은 두 줄까지 보여준다 */
+.leader-panel{align-items:flex-start;}
+.leader-panel .lp-ico{margin-top:1px;}
+.leader-panel .lp-body span{
+  white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  overflow:hidden;line-height:1.34;
+}
