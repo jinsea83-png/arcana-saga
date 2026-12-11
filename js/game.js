@@ -21,6 +21,9 @@ const COLS = 6, ROWS = 5, BASE_MOVE_MS = 5500;
 const ATTR_ORDER = ["fire", "water", "wood", "light", "dark", "heart"];
 const ATTR_KO = { fire: "불", water: "물", wood: "나무", light: "빛", dark: "어둠", heart: "회복" };
 const ATTR_HEX = { fire: "#ff5b3d", water: "#39a9ff", wood: "#49d46e", light: "#ffd44a", dark: "#a774ff", heart: "#ff7ab0" };
+/* 드롭 이미지 파일명 — 회복(heart)만 orb-heal.png */
+const ORB_FILE = { fire: "fire", water: "water", wood: "wood", light: "light", dark: "dark", heart: "heal" };
+const ORB_SRC = (a) => `assets/orb-${ORB_FILE[a] || a}.png`;
 const RAR_STARS = { R: 1, SR: 2, SSR: 3, UR: 4 };
 
 /* ---------- 드롭(오브) — 보석 팔레트 ----------
@@ -145,7 +148,17 @@ function lootSVG(kind) {
   </svg>`;
 }
 
-/** 다층 패싯 · 유리 반사 · 림라이트 · 내부 코어 발광을 가진 보석 드롭 */
+/* 3D 유리 젤리 젬 드롭 — 256px PNG 에셋(assets/orb-*.png)을 그대로 그린다.
+   드래그·매칭 이펙트는 .orb / .orb-in CSS 가 담당. */
+function orbImg(a) {
+  return `<img class="orb-img" src="${ORB_SRC(a)}" alt="" draggable="false" decoding="async">`;
+}
+/** 첫 전투 전에 6종 이미지를 미리 받아 둔다(교체 시 깜빡임 방지) */
+function preloadOrbs() {
+  ATTR_ORDER.forEach((a) => { const im = new Image(); im.src = ORB_SRC(a); });
+}
+
+/** 다층 패싯 · 유리 반사 · 림라이트 · 내부 코어 발광을 가진 보석 드롭 (구버전 SVG, 참고용) */
 function orbSVG(a) {
   return `<svg viewBox="0 0 100 100" class="orb-svg" aria-hidden="true">
     <circle cx="50" cy="50" r="47" fill="url(#glow-${a})"/>
@@ -884,7 +897,7 @@ function makeOrb(attr, c, r) {
   el.dataset.a = attr;
   el.style.setProperty("--c", c);
   el.style.setProperty("--r", r);
-  el.innerHTML = `<div class="orb-in">${orbSVG(attr)}</div>`;
+  el.innerHTML = `<div class="orb-in">${orbImg(attr)}</div>`;
   return { a: attr, el };
 }
 function layout() {
@@ -1027,7 +1040,7 @@ function setOrbAttr(o, a) {
   if (!o || o.a === a) return;
   o.a = a;
   o.el.dataset.a = a;
-  o.el.innerHTML = `<div class="orb-in">${orbSVG(a)}</div>`;
+  o.el.innerHTML = `<div class="orb-in">${orbImg(a)}</div>`;
 }
 function reshuffleBoard() {
   const list = cells.filter(Boolean);
@@ -4425,6 +4438,7 @@ function bindTitle() {
 
 async function boot() {
   buildDefs();
+  preloadOrbs();
   loadSettings();
   paintIcons();
   bindTitle();
